@@ -209,6 +209,7 @@
   .best-info{font-size:12px;color:#d9d2b5;max-width:280px;margin-top:4px}
   .best-info summary{cursor:pointer;color:#ffd54f}
   .score-board .val{color:#ffd54f}
+  .best-pen{color:#ff8a80;font-weight:600}
   @media (max-width:600px){.best-name{font-size:32px}.best-crown{left:40px}}
 </style>
 </head>
@@ -451,7 +452,7 @@ const SCORE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const SCORE_METRICS = METRICS.filter(m => m.key !== 'deaths');
 let SCORES = [];
 function computeScores(){
-  const sc = new Map(DATA.players.map(p => [p.uuid, {p, points:0, firsts:[], podiums:0}]));
+  const sc = new Map(DATA.players.map(p => [p.uuid, {p, points:0, firsts:[], podiums:0, deathPenalty:0, active:false}]));
   for (const m of SCORE_METRICS){
     const list = ranked(m.key);
     let rank = 0;
@@ -459,11 +460,20 @@ function computeScores(){
       if (i === 0 || p.metrics[m.key] !== list[i-1].metrics[m.key]) rank = i;  // Gleichstand = gleicher Platz
       const e = sc.get(p.uuid);
       e.points += SCORE_POINTS[rank] || 0;
+      e.active = true;
       if (rank === 0) e.firsts.push(m);
       if (rank < 3) e.podiums++;
     });
   }
-  SCORES = [...sc.values()].filter(e => e.points > 0)
+  // Tode zaehlen negativ: meiste Tode -25, dann -18, -15 ... bis -1
+  const dl = ranked('deaths');
+  let drank = 0;
+  dl.forEach((p, i) => {
+    if (i === 0 || p.metrics.deaths !== dl[i-1].metrics.deaths) drank = i;
+    const e = sc.get(p.uuid), pen = SCORE_POINTS[drank] || 0;
+    e.points -= pen; e.deathPenalty = pen; e.active = true;
+  });
+  SCORES = [...sc.values()].filter(e => e.active)
     .sort((a, b) => b.points - a.points || b.p.metrics.playtime - a.p.metrics.playtime);
 }
 function scoreRank(uuid){ const i = SCORES.findIndex(e => e.p.uuid === uuid); return i < 0 ? null : {rank: i + 1, e: SCORES[i]}; }
@@ -483,13 +493,14 @@ function renderBest(){
       <div class="best-main">
         <div class="best-label">Bester Spieler</div>
         <div class="best-name">${esc(b.p.name)}</div>
-        <div class="best-pts"><b>${b.points}</b> Punkte · ${b.firsts.length}× Platz 1 · ${b.podiums}× unter den Top 3</div>
+        <div class="best-pts"><b>${b.points}</b> Punkte · ${b.firsts.length}× Platz 1 · ${b.podiums}× unter den Top 3${b.deathPenalty ? ` · <span class="best-pen">−${b.deathPenalty} für Tode 💀</span>` : ''}</div>
         ${firsts ? `<div class="best-chips">${firsts}</div>` : ''}
       </div>
       <div class="best-side">
         ${behind ? `<div class="best-behind">Dahinter</div>${behind}` : ''}
         <details class="best-info" onclick="event.stopPropagation()"><summary>Wie wird gerechnet?</summary>
-          In jeder Rangliste außer „Meiste Tode“ bekommen die Top 10 Punkte: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1.
+          In jeder Rangliste bekommen die Top 10 Punkte: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1.
+          Tode zählen negativ: Wer die meisten Tode hat, bekommt 25 Punkte abgezogen, Platz 2 −18 usw.
           Wer zusammen die meisten Punkte hat, ist bester Spieler. Wird bei jedem Update neu berechnet.</details>
       </div>
     </div>`;
@@ -497,13 +508,13 @@ function renderBest(){
 
 function scoreBoard(){
   const list = expanded.score ? SCORES : SCORES.slice(0, 10);
-  const max = SCORES[0]?.points || 1;
+  const max = Math.max(1, SCORES[0]?.points || 1);
   const rows = list.map((e, i) => `
       <div class="row ${i<3 ? 'p'+(i+1) : ''}" data-uuid="${e.p.uuid}">
         ${i<3 ? `<span class="rank medal">${['🥇','🥈','🥉'][i]}</span>` : `<span class="rank">${i+1}</span>`}${avatar(e.p,26)}
         <span class="n">${esc(e.p.name)}</span><span class="val">${e.points} P.</span>
       </div>
-      <div class="bar"><i style="width:${(e.points/max*100).toFixed(1)}%"></i></div>`).join('');
+      <div class="bar"><i style="width:${Math.max(0, e.points/max*100).toFixed(1)}%"></i></div>`).join('');
   const more = SCORES.length > 10 ? `<button class="more" data-expand="score">${expanded.score ? 'Weniger' : 'Alle ' + SCORES.length}</button>` : '';
   return `<div class="board score-board" style="--c:#ffd54f;--c2:#ff9100"><div class="board-h"><span class="em">👑</span><b>Gesamtwertung</b>${more}</div>
     ${rows || '<div class="empty">Noch keine Daten</div>'}</div>`;
@@ -624,7 +635,7 @@ function openPlayer(uuid){
   if (MODAL.uuid !== uuid) MODAL = {uuid, open:{}, q:''};
   const sr = scoreRank(p.uuid);
   const scoreTile = `<div class="tile" style="--c:#ffd54f"><div class="l">👑 Gesamtwertung</div><div class="v">${sr ? sr.e.points + ' P.' : '–'}</div>
-      <div class="rk ${sr && sr.rank<=3 ? 'top':''}">${sr ? `Platz ${sr.rank} von ${SCORES.length}` : 'Noch keine Punkte'}</div></div>`;
+      <div class="rk ${sr && sr.rank<=3 ? 'top':''}">${sr ? `Platz ${sr.rank} von ${SCORES.length}${sr.e.deathPenalty ? ` · −${sr.e.deathPenalty} für Tode` : ''}` : 'Noch keine Punkte'}</div></div>`;
   const tiles = scoreTile + METRICS.map(m => {
     const list = ranked(m.key), r = list.indexOf(p) + 1;
     return `<div class="tile" style="--c:${m.color}"><div class="l">${m.icon} ${m.col}</div><div class="v">${fmt(m, p.metrics[m.key])}</div>

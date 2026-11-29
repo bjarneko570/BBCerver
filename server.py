@@ -434,6 +434,7 @@ def do_sync():
         META_FILE.write_text(json.dumps(meta), encoding="utf-8")
         with STATE_LOCK:
             STATE.update(last_sync=time.time(), sync_error=None, world=world, stats_path="/".join([*wparts, *found]))
+        record_history()
         DATA_CACHE["payload"] = None
         log(f"Sync ok: {len(listing)} Spieler, {changed} aktualisiert ({time.time() - started:.1f}s) aus {'/'.join([*wparts, *found])}")
         threading.Thread(target=resolve_missing_names, daemon=True).start()
@@ -508,7 +509,65 @@ def top(d, n=10):
     return items[:n]
 
 
-def build_payload():
+# --------------------------------------------------------------------------- #
+# Verlauf (taegliche Zwischenstaende fuer "Heute", "Diese Woche" und Diagramme)
+# --------------------------------------------------------------------------- #
+HISTORY_FILE = CACHE / "history.json"
+HISTORY_KEEP_DAYS = 400      # so lange wird gespeichert
+HISTORY_SEND_DAYS = 60       # so viele Tage gehen an die Seite
+
+
+def berlin_today():
+    from datetime import datetime, timedelta, timezone
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("Europe/Berlin")).date().isoformat()
+    except Exception:
+        return (datetime.now(timezone.utc) + timedelta(hours=1)).date().isoformat()
+
+
+def update_history(history, players):
+    """Speichert pro Tag den ersten und den letzten Stand jedes Spielers."""
+    day = berlin_today()
+    days = history.setdefault("days", {})
+    had_earlier = any(d < day for d in days)
+    known_before = set()
+    for d in days:
+        if d < day:
+            known_before.update(days[d].get("last", {}).keys())
+    entry = days.setdefault(day, {"first": {}, "last": {}})
+    snap = {p["uuid"]: p["metrics"] for p in players}
+    for uuid, m in snap.items():
+        if uuid not in entry["first"]:
+            # Neuer Spieler seit dem letzten Tag: Startwert 0, damit sein erster Tag zaehlt
+            entry["first"][uuid] = ({k: 0 for k in m} if had_earlier and uuid not in known_before else m)
+    entry["last"] = snap
+    entry["t"] = int(time.time())
+    for old in sorted(days)[:-HISTORY_KEEP_DAYS]:
+        del days[old]
+    history["v"] = 1
+    return history
+
+
+def history_for_page():
+    h = read_json_file(HISTORY_FILE, {})
+    days = h.get("days", {})
+    keep = sorted(days)[-HISTORY_SEND_DAYS:]
+    return {"today": berlin_today(), "days": {d: days[d] for d in keep}}
+
+
+def record_history():
+    try:
+        players = build_payload(with_history=False)["players"]
+        if not players:
+            return
+        h = update_history(read_json_file(HISTORY_FILE, {}), players)
+        HISTORY_FILE.write_text(json.dumps(h, separators=(",", ":")), encoding="utf-8")
+    except Exception as e:
+        log("Verlauf konnte nicht gespeichert werden:", e)
+
+
+def build_payload(with_history=True):
     names = known_names()
     hidden = {h.lower() for h in CFG.get("hidden_players", [])}
     meta = read_json_file(META_FILE, {})
@@ -576,6 +635,7 @@ def build_payload():
         "stats_path": state["stats_path"],
         "sync_interval_minutes": CFG.get("sync_interval_minutes"),
         "players": players,
+        "history": history_for_page() if with_history else None,
     }
 
 

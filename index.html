@@ -3,319 +3,392 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Server-Statistiken</title>
+<title>BBCerver – Statistiken</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0f1115; --bg2:#161a21; --card:#1b2029; --card2:#222834; --line:#2b3240;
-    --text:#e8ebf1; --muted:#8b93a5; --accent:#5fd068; --accent2:#3fa74a;
-    --gold:#f4c542; --silver:#c9d1dc; --bronze:#d98b4a; --danger:#ef5b5b;
-    --radius:10px;
+    --bg:#f6f7f9; --card:#ffffff; --line:#e6e8ec; --line2:#f0f1f4; --text:#0f172a; --muted:#64748b; --soft:#94a3b8;
+    --accent:#4f46e5; --accent-soft:#eef2ff; --track:#f1f2f6; --good:#059669; --bad:#dc2626; --radius:14px;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
-  a{color:inherit}
-  .wrap{max-width:1280px;margin:0 auto;padding:0 20px}
-  header{background:linear-gradient(180deg,#141922,#0f1115);border-bottom:1px solid var(--line)}
-  .hero{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;padding:28px 0 22px}
-  h1{font-family:"Pixelify Sans",Inter,sans-serif;font-weight:700;font-size:34px;margin:0;letter-spacing:.5px}
-  h1 span{color:var(--accent)}
-  .sub{color:var(--muted);margin-top:4px;font-size:13px}
-  .hero-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;white-space:nowrap}
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
-  .dot.on{background:var(--accent);box-shadow:0 0 0 3px rgba(95,208,104,.18)}
-  .dot.off{background:var(--danger)}
-  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 14px;border-radius:999px}
-  button:hover{border-color:var(--accent)}
-  button:disabled{opacity:.5;cursor:default}
-  .err{background:#3a1f22;border:1px solid #6b2c31;color:#ffc9c9;padding:10px 14px;border-radius:var(--radius);margin:16px 0 0}
-  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding-bottom:24px}
-  .tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
-  .tile .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
-  .tile .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
-  section{padding:26px 0 6px}
-  h2{font-family:"Pixelify Sans",Inter,sans-serif;font-size:22px;margin:0 0 14px;font-weight:500}
-  .online-list{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer}
-  .chip img{width:24px;height:24px;border-radius:5px;image-rendering:pixelated}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer;color:inherit}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+  .num{font-variant-numeric:tabular-nums}
   .muted{color:var(--muted)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
-  .board{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
-  .board-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--card2)}
-  .board-h .sq{width:12px;height:12px;border-radius:3px}
-  .board-h b{flex:1;font-weight:600}
-  .board-h .more{font-size:12px;color:var(--muted);cursor:pointer;background:none;border:none;padding:0}
-  .board-h .more:hover{color:var(--accent)}
-  .row{display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.03)}
-  .row:hover{background:rgba(255,255,255,.035)}
-  .rank{width:22px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
-  .rank.r1{color:var(--gold)}.rank.r2{color:var(--silver)}.rank.r3{color:var(--bronze)}
-  .row img{width:26px;height:26px;border-radius:5px;image-rendering:pixelated;background:#000}
-  .row .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .row .val{font-variant-numeric:tabular-nums;font-weight:600}
-  .bar{height:3px;background:var(--line);margin:0 14px 0 72px;border-radius:2px;overflow:hidden;margin-top:-4px;margin-bottom:4px}
-  .bar i{display:block;height:100%}
-  .empty{padding:16px 14px;color:var(--muted)}
-  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-  input[type=search]{font:inherit;background:var(--card);border:1px solid var(--line);color:var(--text);padding:8px 12px;border-radius:8px;min-width:240px;outline:none}
-  input[type=search]:focus{border-color:var(--accent)}
-  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
-  table{border-collapse:collapse;width:100%;min-width:900px}
-  th,td{padding:9px 12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-  th{position:sticky;top:0;background:var(--card2);font-weight:600;font-size:12px;color:var(--muted);cursor:pointer;user-select:none;border-bottom:1px solid var(--line)}
-  th:hover{color:var(--text)} th.sorted{color:var(--accent)}
+
+  /* Kopfzeile */
+  .top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .top-in{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--text);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:-.02em}
+  .brand-name{font-weight:700;font-size:16px;letter-spacing:-.01em;line-height:1.2}
+  .brand-sub{font-size:12px;color:var(--muted);line-height:1.2}
+  .top-right{display:flex;align-items:center;gap:8px}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--soft);flex:none}
+  .dot.on{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+  .dot.off{background:var(--bad)}
+  .btn{border:none;background:var(--text);color:#fff;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn-ghost{border:1px solid var(--line);background:#fff;color:var(--text);padding:7px 13px;border-radius:9px;font-size:13px;font-weight:500}
+  .btn-ghost:hover{background:var(--bg)}
+  .err{margin-top:16px;padding:11px 14px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px}
+
+  section{margin-top:28px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .sec-note{font-size:12.5px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 0;flex-wrap:wrap}
+  .card-t{font-size:13.5px;font-weight:600}
+  .card-s{font-size:12.5px;color:var(--muted)}
+
+  /* Kennzahlen */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:24px}
+  .kpi{padding:16px 18px}
+  .kpi .l{font-size:12.5px;color:var(--muted);font-weight:500}
+  .kpi .v{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+  .kpi .s{font-size:12.5px;color:var(--muted);margin-top:2px;min-height:19px}
+  .up{color:var(--good);font-weight:600}
+  .faces{display:flex;margin-top:6px}
+  .faces img{width:24px;height:24px;border-radius:6px;border:2px solid #fff;margin-left:-6px;image-rendering:pixelated;background:#eee}
+  .faces img:first-child{margin-left:0}
+
+  /* Highlights */
+  .hl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .span2{grid-column:span 2}
+  .hl .card{padding:18px}
+  .hl-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .mvp{display:flex;gap:16px;align-items:center;margin-top:12px;cursor:pointer}
+  .mvp img{width:64px;height:64px;border-radius:12px;image-rendering:pixelated;background:#eee}
+  .mvp-name{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .mvp-pts{font-size:13px;color:var(--muted)}
+  .mvp-pts b{color:var(--text)}
+  .neg{color:var(--bad);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:#fff}
+  .chip .dot{width:6px;height:6px}
+  .behind{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .behind div{flex:1;min-width:140px;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:13px;cursor:pointer}
+  .behind img{width:22px;height:22px;border-radius:5px;image-rendering:pixelated}
+  .behind b{margin-left:auto}
+  details.how{margin-top:12px;font-size:12.5px;color:var(--muted)}
+  details.how summary{cursor:pointer;color:var(--accent);font-weight:500}
+  .mini{margin-top:10px}
+  .mini-row{display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer}
+  .mini-row img{width:26px;height:26px;border-radius:6px;image-rendering:pixelated;background:#eee}
+  .mini-row .n{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mini-row .v{font-weight:600}
+  .mini-bar{height:4px;border-radius:99px;background:var(--track);margin:-2px 0 4px 36px}
+  .mini-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+  .empty{color:var(--muted);font-size:13px;padding:14px 0}
+  .records{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;margin-top:8px}
+  .rec{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2);cursor:pointer;font-size:13px}
+  .rec:hover .rec-n{color:var(--accent)}
+  .rec .lab{width:120px;color:var(--muted);display:flex;align-items:center;gap:7px;flex:none}
+  .rec img{width:22px;height:22px;border-radius:5px;image-rendering:pixelated;background:#eee}
+  .rec-n{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec .v{font-weight:600}
+
+  /* Diagramm */
+  .chart{position:relative;padding:8px 14px 12px}
+  .chart svg{display:block;width:100%;overflow:visible}
+  .chart .grid line{stroke:var(--line2)}
+  .chart .axis text{fill:var(--soft);font-size:11px}
+  .chart .bar{fill:var(--accent)}
+  .chart .bar.dim{opacity:.35}
+  .tip{position:absolute;pointer-events:none;background:var(--text);color:#fff;font-size:12px;padding:7px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);margin-top:-8px;opacity:0;transition:opacity .1s}
+  .tip b{font-weight:700}
+  .chart-note{font-size:12.5px;color:var(--muted);padding:0 18px 14px}
+
+  /* Umschalter + Tabs */
+  .seg{display:inline-flex;background:#eceef2;border-radius:9px;padding:3px}
+  .seg button{border:none;background:transparent;padding:5px 12px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:thin}
+  .tab{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;white-space:nowrap;flex:none}
+  .tab:hover{border-color:#cbd0d8}
+  .tab.on{background:var(--text);color:#fff;border-color:var(--text)}
+  .tab .dot{width:7px;height:7px}
+
+  /* Rangliste */
+  .rk-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:16px 18px 6px;flex-wrap:wrap}
+  .rk-t{font-size:16px;font-weight:700}
+  .row{display:flex;align-items:center;gap:12px;padding:9px 18px;border-top:1px solid var(--line2);cursor:pointer}
+  .row:hover{background:#fafbfc}
+  .rank{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted);flex:none}
+  .r1{background:#fef3c7;color:#b45309}.r2{background:#f1f5f9;color:#475569}.r3{background:#ffedd5;color:#c2410c}
+  .row img{width:28px;height:28px;border-radius:7px;image-rendering:pixelated;background:#eee;flex:none}
+  .row .n{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .barw{width:32%;height:6px;border-radius:99px;background:var(--track);flex:none}
+  .row .barw i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+  .row .v{width:110px;text-align:right;font-weight:600;flex:none}
+  .row .sub{font-size:11.5px;color:var(--muted);font-weight:400}
+  .row.me{background:var(--accent-soft)}
+  .more-btn{display:block;width:100%;border:none;border-top:1px solid var(--line2);background:transparent;padding:11px;font-size:13px;font-weight:600;color:var(--accent);border-radius:0 0 var(--radius) var(--radius)}
+  .more-btn:hover{background:#fafbfc}
+
+  /* Tabelle */
+  .search{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;min-width:220px;outline:none}
+  .search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  .table-wrap{overflow:auto}
+  table{border-collapse:collapse;width:100%;min-width:980px;font-size:13px}
+  th,td{padding:10px 14px;text-align:right;white-space:nowrap}
+  th{position:sticky;top:0;background:#fafbfc;color:var(--muted);font-weight:500;font-size:12px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+  th:hover,th.sorted{color:var(--text)}
   th:first-child,td:first-child{text-align:left}
-  tbody tr{border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer}
-  tbody tr:hover{background:rgba(255,255,255,.035)}
-  td .pl{display:flex;align-items:center;gap:9px}
-  td .pl img{width:22px;height:22px;border-radius:4px;image-rendering:pixelated}
-  footer{color:var(--muted);font-size:12px;padding:30px 0 40px;text-align:center}
-  /* Modal */
-  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:10}
+  tbody tr{border-bottom:1px solid var(--line2);cursor:pointer}
+  tbody tr:hover{background:#fafbfc}
+  td .pl{display:flex;align-items:center;gap:9px;font-weight:500}
+  td .pl img{width:22px;height:22px;border-radius:5px;image-rendering:pixelated;background:#eee}
+  footer{color:var(--soft);font-size:12px;text-align:center;padding:36px 0 44px}
+
+  /* Spieler-Ansicht */
+  .modal-bg{position:fixed;inset:0;z-index:20;background:rgba(15,23,42,.35);backdrop-filter:blur(4px);display:none;align-items:flex-start;justify-content:center;padding:36px 16px;overflow:auto}
   .modal-bg.open{display:flex}
-  .modal{background:var(--bg2);border:1px solid var(--line);border-radius:14px;max-width:880px;width:100%;overflow:hidden}
-  .m-head{display:flex;gap:18px;align-items:center;padding:20px 22px;background:var(--card2);border-bottom:1px solid var(--line)}
-  .m-head img{width:72px;height:72px;border-radius:10px;image-rendering:pixelated}
-  .m-head h3{margin:0;font-family:"Pixelify Sans",Inter,sans-serif;font-size:28px;font-weight:700}
+  .modal{background:var(--bg);border-radius:18px;max-width:1000px;width:100%;box-shadow:0 24px 70px rgba(15,23,42,.22);overflow:hidden}
+  .m-head{display:flex;align-items:center;gap:16px;padding:22px 24px;background:#fff;border-bottom:1px solid var(--line)}
+  .m-head img{width:64px;height:64px;border-radius:12px;image-rendering:pixelated;background:#eee}
+  .m-head h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}
   .m-head .close{margin-left:auto;align-self:flex-start}
-  .m-body{padding:20px 22px}
-  .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:22px}
-  .mgrid .tile{padding:10px 12px}
-  .mgrid .tile .v{font-size:19px}
-  .mgrid .rk{font-size:11px;color:var(--muted)}
-  .mgrid .rk.top{color:var(--gold)}
-  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-  .list h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-  .list div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-  .list span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
-  @media (max-width:600px){h1{font-size:26px}.hero{padding:20px 0 16px}}
-  /* ---------- Farbenfrohes Theme ---------- */
-  body{
-    background:
-      radial-gradient(1200px 600px at 10% -10%, rgba(124,77,255,.35), transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, rgba(0,200,255,.25), transparent 60%),
-      radial-gradient(900px 700px at 50% 120%, rgba(255,64,129,.18), transparent 60%),
-      #120f24;
-    background-attachment:fixed;
-  }
-  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.06;
-    background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:32px 32px}
-  header{background:transparent;border-bottom:none}
-  h1{font-size:44px}
-  h1 .brand{background:linear-gradient(90deg,#ffd54f,#ff6e40,#ff4081,#7c4dff,#40c4ff,#69f0ae);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
-  h1 span:not(.brand){display:inline-block;font-size:.55em;vertical-align:middle;color:#120f24;background:#69f0ae;padding:2px 10px 4px;border-radius:8px;transform:rotate(-3deg);margin-left:6px;box-shadow:0 3px 0 #2e9e63}
-  .sub{color:#b9b3d9}
-  .pill{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);backdrop-filter:blur(6px)}
-  #refresh{background:linear-gradient(135deg,#7c4dff,#ff4081);border:none;font-weight:600;box-shadow:0 4px 0 #5a2fc2}
-  #refresh:hover{filter:brightness(1.1)} #refresh:active{transform:translateY(2px);box-shadow:0 2px 0 #5a2fc2}
-  .summary .tile{border:none;color:#fff;position:relative;overflow:hidden;box-shadow:0 5px 0 rgba(0,0,0,.3)}
-  .summary .tile .l{color:rgba(255,255,255,.85);font-weight:600}
-  .summary .tile .v{font-size:28px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
-  .summary .tile .ico{position:absolute;right:10px;top:8px;font-size:34px;opacity:.9;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
-  h2{font-size:26px;display:flex;align-items:center;gap:10px}
-  h2::before{content:"";width:14px;height:14px;border-radius:3px;background:linear-gradient(135deg,#ffd54f,#ff4081);box-shadow:0 2px 0 rgba(0,0,0,.3)}
-  .chip{background:rgba(105,240,174,.12);border-color:rgba(105,240,174,.45)}
-  .chip::after{content:"";width:8px;height:8px;border-radius:50%;background:#69f0ae;margin-left:2px;box-shadow:0 0 8px #69f0ae}
-  .board{background:rgba(26,22,48,.85);border:2px solid var(--c);box-shadow:0 6px 0 var(--c2),0 10px 30px rgba(0,0,0,.35);border-radius:14px}
-  .board-h{background:linear-gradient(135deg,var(--c),var(--c2));border-bottom:none;padding:13px 14px}
-  .board-h b{color:#fff;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.25);font-size:15px}
-  .board-h .em{font-size:22px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
-  .board-h .more{color:#fff;background:rgba(0,0,0,.22);padding:3px 9px;border-radius:999px}
-  .board-h .more:hover{color:#fff;background:rgba(0,0,0,.4)}
-  .row.p1{background:linear-gradient(90deg,rgba(255,213,79,.28),transparent 80%)}
-  .row.p2{background:linear-gradient(90deg,rgba(207,216,220,.22),transparent 80%)}
-  .row.p3{background:linear-gradient(90deg,rgba(255,138,80,.24),transparent 80%)}
-  .rank.medal{font-size:17px;width:22px;text-align:center}
-  .row .val{color:var(--c)}
-  .row.p1 .n{font-weight:700}
-  .bar{background:rgba(255,255,255,.07);height:4px}
-  .bar i{background:linear-gradient(90deg,var(--c),var(--c2))!important}
-  input[type=search]{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18)}
-  .table-wrap{background:rgba(26,22,48,.85);border:2px solid #7c4dff;box-shadow:0 6px 0 #4a2a9e}
-  th{background:linear-gradient(135deg,#7c4dff,#536dfe);color:#fff}
-  th.sorted{color:#ffd54f}
-  tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
-  .modal{background:#1a1630;border:2px solid #7c4dff;box-shadow:0 8px 0 #4a2a9e}
-  .m-head{background:linear-gradient(135deg,#7c4dff,#ff4081)}
-  .m-head .muted{color:rgba(255,255,255,.85)}
-  .mgrid .tile{border:none;border-left:5px solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,transparent),rgba(255,255,255,.03))}
-  .mgrid .tile .v{color:#fff}
-  .mgrid .rk.top{color:#ffd54f;font-weight:700}
-  .list h4{color:#ffd54f}
-  /* ---------- Passwort-Seite ---------- */
-  #gate{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;
-    background:radial-gradient(900px 500px at 20% 10%, rgba(124,77,255,.45), transparent 60%),radial-gradient(800px 500px at 90% 90%, rgba(255,64,129,.3), transparent 60%),#120f24}
-  #gate.open{display:flex}
-  .gate-box{width:100%;max-width:400px;background:#1a1630;border:2px solid #7c4dff;box-shadow:0 8px 0 #4a2a9e,0 20px 60px rgba(0,0,0,.5);border-radius:16px;padding:30px 28px;text-align:center}
-  .gate-box h1{font-size:40px;margin-bottom:6px}
-  .gate-box p{color:#b9b3d9;margin:0 0 22px}
-  .gate-box input[type=password]{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:10px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;outline:none;text-align:center}
-  .gate-box input[type=password]:focus{border-color:#69f0ae}
-  .gate-box label{display:flex;gap:8px;align-items:center;justify-content:center;color:#b9b3d9;font-size:13px;margin:14px 0 18px;cursor:pointer}
-  .gate-box button{width:100%;padding:12px;font-size:16px;font-weight:700;border:none;border-radius:10px;background:linear-gradient(135deg,#7c4dff,#ff4081);box-shadow:0 4px 0 #5a2fc2}
-  .gate-box button:active{transform:translateY(2px);box-shadow:0 2px 0 #5a2fc2}
-  .gate-err{color:#ff8a80;min-height:20px;margin-top:12px;font-size:13px}
-  .gate-lock{font-size:46px;margin-bottom:6px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
-  .gate-box.shake{animation:shake .35s}
-  @keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
-  /* Detailansicht: alle Stats */
-  .m-search{margin:4px 0 16px}
-  .m-search input{width:100%;font:inherit;padding:10px 14px;border-radius:10px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;outline:none}
-  .m-search input:focus{border-color:#69f0ae}
-  .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}
-  .cat{background:rgba(255,255,255,.03);border:2px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:12px;overflow:hidden}
-  .cat-h{display:flex;align-items:center;gap:8px;padding:9px 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,transparent),transparent)}
-  .cat-h b{flex:1}
-  .cat-sum{font-size:11px;color:rgba(255,255,255,.75)}
-  .cat-list{padding:4px 12px 6px}
-  .cat-list div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+  .m-body{padding:20px 24px 26px}
+  .mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .mt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .mt .l{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .mt .l .dot{width:6px;height:6px}
+  .mt .v{font-size:17px;font-weight:700;margin-top:1px}
+  .mt .r{font-size:11.5px;color:var(--muted)}
+  .mt .r.gold{color:#b45309;font-weight:600}
+  .m-sec{margin-top:20px}
+  .m-sec h4{margin:0 0 10px;font-size:13.5px;font-weight:700}
+  .m-search{width:100%;font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 13px;outline:none}
+  .m-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;align-items:start;margin-top:12px}
+  .cat{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .cat-h{display:flex;align-items:center;gap:8px;padding:10px 13px;border-bottom:1px solid var(--line2)}
+  .cat-h b{flex:1;font-size:13px}
+  .cat-h .dot{width:7px;height:7px}
+  .cat-sum{font-size:11.5px;color:var(--muted)}
+  .cat-list{padding:2px 13px}
+  .cat-list div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:13px}
   .cat-list div:last-child{border-bottom:none}
-  .cat-list span:last-child{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;color:var(--c)}
-  .cat-more{display:block;width:100%;border:none;border-top:1px solid rgba(255,255,255,.08);border-radius:0;background:rgba(255,255,255,.04);padding:8px;font-size:12px;font-weight:600;color:#fff}
-  .cat-more:hover{background:color-mix(in srgb,var(--c) 30%,transparent)}
-  .modal{max-width:1000px}
-  /* Rangliste fuer einen einzelnen Wert */
-  .stat-row{cursor:pointer;border-radius:6px;margin:0 -6px;padding-left:6px!important;padding-right:6px!important}
-  .stat-row:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
-  .stat-row:hover span:first-child{text-decoration:underline;text-underline-offset:3px}
-  .stat-head .stat-icon{font-size:52px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.3))}
-  .stat-head h3{margin:2px 0}
-  .stat-head .muted{color:rgba(255,255,255,.85)}
-  .back{margin-bottom:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);font-weight:600}
-  .stat-board{box-shadow:none}
-  .stat-board .row{padding:9px 14px}
-  .row.me{outline:2px solid #69f0ae;outline-offset:-2px;border-radius:6px}
-  /* Bester Spieler */
-  #best-sec{padding-top:6px}
-  .best{position:relative;display:flex;align-items:center;gap:22px;flex-wrap:wrap;cursor:pointer;padding:22px 26px;border-radius:18px;
-    background:linear-gradient(120deg,rgba(255,213,79,.28),rgba(255,145,0,.18) 45%,rgba(124,77,255,.22));
-    border:2px solid #ffd54f;box-shadow:0 6px 0 #b8860b,0 14px 40px rgba(255,193,7,.18)}
-  .best:hover{filter:brightness(1.07)}
-  .best-crown{position:absolute;left:52px;top:-26px;font-size:40px;transform:rotate(-12deg);filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
-  .best-ava img{width:96px;height:96px;border-radius:14px;image-rendering:pixelated;box-shadow:0 0 0 4px #ffd54f,0 6px 0 4px #b8860b}
-  .best-main{flex:1;min-width:220px}
-  .best-label{text-transform:uppercase;letter-spacing:1.5px;font-size:12px;font-weight:700;color:#ffd54f}
-  .best-name{font-family:"Pixelify Sans",Inter,sans-serif;font-size:42px;font-weight:700;line-height:1.1;text-shadow:0 3px 0 rgba(0,0,0,.35)}
-  .best-pts{color:#f3e9c6;margin-top:2px}
-  .best-pts b{color:#ffd54f;font-size:18px}
-  .best-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .best-chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 30%,transparent);border:1px solid var(--c)}
-  .best-side{display:flex;flex-direction:column;gap:6px;min-width:180px}
-  .best-behind{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#cfc6a0}
-  .best-next{background:rgba(0,0,0,.25);padding:5px 10px;border-radius:8px;font-size:13px}
-  .best-next b{float:right;margin-left:12px;color:#ffd54f}
-  .best-info{font-size:12px;color:#d9d2b5;max-width:280px;margin-top:4px}
-  .best-info summary{cursor:pointer;color:#ffd54f}
-  .score-board .val{color:#ffd54f}
-  .best-pen{color:#ff8a80;font-weight:600}
-  @media (max-width:600px){.best-name{font-size:32px}.best-crown{left:40px}}
+  .cat-list span:last-child{font-weight:600;white-space:nowrap}
+  .stat-row{cursor:pointer;margin:0 -13px;padding-left:13px!important;padding-right:13px!important}
+  .stat-row:hover{background:#fafbfc}
+  .stat-row:hover span:first-child{color:var(--accent)}
+  .cat-more{display:block;width:100%;border:none;border-top:1px solid var(--line2);background:#fafbfc;padding:8px;font-size:12px;font-weight:600;color:var(--accent)}
+
+  /* Passwort-Seite */
+  #gate{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+  #gate.open{display:flex}
+  .gate-box{width:100%;max-width:380px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px 28px;box-shadow:0 20px 60px rgba(15,23,42,.08);text-align:center}
+  .gate-box .logo{margin:0 auto 14px;width:44px;height:44px;border-radius:12px;font-size:15px}
+  .gate-box h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .gate-box p{color:var(--muted);margin:4px 0 22px;font-size:13.5px}
+  .gate-box input[type=password]{width:100%;font:inherit;font-size:15px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);outline:none;text-align:center}
+  .gate-box input[type=password]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  .gate-box label{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--muted);font-size:13px;margin:14px 0 18px;cursor:pointer}
+  .gate-box .btn{width:100%;padding:11px;font-size:14px}
+  .gate-err{color:var(--bad);min-height:20px;margin-top:10px;font-size:13px}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+
+  @media (max-width:1000px){.hl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:640px){
+    .wrap{padding:0 14px}.hl{grid-template-columns:1fr}.span2{grid-column:auto}
+    .records{grid-template-columns:1fr}.row .barw{display:none}.row .v{width:auto}
+    .top-right .pill#sync{display:none}.brand-sub{display:none}
+  }
 </style>
 </head>
 <body>
 <div id="gate"><form class="gate-box" id="gate-form" autocomplete="on">
-  <div class="gate-lock">🔒</div>
-  <h1><span class="brand" id="gate-title">BBCerver</span></h1>
-  <p>Die Stats sind passwortgeschützt.</p>
+  <div class="logo">BB</div>
+  <h1>BBCerver</h1>
+  <p>Die Statistiken sind passwortgeschützt.</p>
   <input type="text" name="username" value="bbcerver" autocomplete="username" hidden>
-  <input type="password" id="gate-pw" placeholder="Passwort eingeben" autocomplete="current-password" required>
+  <input type="password" id="gate-pw" placeholder="Passwort" autocomplete="current-password" required>
   <label><input type="checkbox" id="gate-remember" checked> Auf diesem Gerät angemeldet bleiben</label>
-  <button type="submit" id="gate-btn">Stats anzeigen</button>
+  <button type="submit" class="btn" id="gate-btn">Anzeigen</button>
   <div class="gate-err" id="gate-err"></div>
 </form></div>
-<header>
-  <div class="wrap">
-    <div class="hero">
-      <div>
-        <h1 id="title">Server <span>Stats</span></h1>
-        <div class="sub" id="sub">Lade Daten …</div>
-      </div>
-      <div class="hero-right">
-        <div class="pill" id="status"><span class="dot"></span><span>Status wird geprüft …</span></div>
-        <div class="pill" id="sync"><span class="muted">Noch nicht synchronisiert</span></div>
-        <button id="refresh" title="Jetzt neu vom Server laden">Aktualisieren</button>
-      </div>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand"><div class="logo">BB</div>
+      <div><div class="brand-name" id="srv-name">BBCerver</div><div class="brand-sub" id="brand-sub">Server-Statistiken</div></div></div>
+    <div class="top-right">
+      <span class="pill" id="status"><span class="dot"></span><span>Status …</span></span>
+      <span class="pill" id="sync">Lade …</span>
+      <button class="btn" id="refresh">Aktualisieren</button>
     </div>
-    <div id="error"></div>
-    <div class="summary" id="summary"></div>
   </div>
 </header>
 
 <main class="wrap">
-  <section id="best-sec" style="display:none"></section>
+  <div id="error"></div>
+  <div class="kpis" id="kpis"></div>
 
-  <section id="online-sec" style="display:none">
-    <h2>Gerade online</h2>
-    <div class="online-list" id="online"></div>
+  <section>
+    <div class="sec-h"><h2>Highlights</h2></div>
+    <div class="hl" id="highlights"></div>
   </section>
 
   <section>
-    <h2>Ranglisten</h2>
-    <div class="grid" id="boards"></div>
-  </section>
-
-  <section>
-    <h2>Alle Spieler</h2>
-    <div class="toolbar">
-      <input type="search" id="search" placeholder="Spieler suchen …">
-      <span class="muted" id="count"></span>
+    <div class="card">
+      <div class="card-h">
+        <div><div class="card-t">Aktivität</div><div class="card-s">Gespielte Stunden pro Tag, alle Spieler zusammen</div></div>
+        <div class="seg" id="days-seg"><button data-days="14" class="on">14 Tage</button><button data-days="30">30 Tage</button></div>
+      </div>
+      <div class="chart" id="activity"></div>
+      <div class="chart-note" id="activity-note"></div>
     </div>
-    <div class="table-wrap"><table id="table"></table></div>
+  </section>
+
+  <section id="rank-sec">
+    <div class="sec-h"><h2>Ranglisten</h2>
+      <div class="seg" id="range-seg"><button data-range="all" class="on">Gesamt</button><button data-range="week">Diese Woche</button><button data-range="today">Heute</button></div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="card" id="ranking"></div>
+  </section>
+
+  <section>
+    <div class="sec-h"><h2>Alle Spieler</h2><input type="search" class="search" id="search" placeholder="Spieler suchen …"></div>
+    <div class="card table-wrap"><table id="table"></table></div>
   </section>
 </main>
-
-<footer>Daten aus den Statistik-Dateien des Servers · aktualisiert automatisch</footer>
+<footer id="footer">Daten aus den Statistik-Dateien des Servers</footer>
 
 <div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
 
 <script>
+// ============================ Grundlagen ============================
 const METRICS = [
-  {key:'playtime',      label:'Meiste Spielzeit',     col:'Spielzeit', icon:'⏰', color:'#69f0ae', color2:'#00b0ff', fmt:'hours'},
-  {key:'deaths',        label:'Meiste Tode',          col:'Tode',      icon:'💀', color:'#ff5252', color2:'#d500f9'},
-  {key:'mob_kills',     label:'Mob-Kills',            col:'Mob-Kills', icon:'🧟', color:'#b388ff', color2:'#651fff'},
-  {key:'player_kills',  label:'Spieler-Kills',        col:'PvP-Kills', icon:'⚔️', color:'#ff9100', color2:'#ff1744'},
-  {key:'distance',      label:'Zurückgelegte Strecke',col:'Strecke',   icon:'🧭', color:'#40c4ff', color2:'#2962ff', fmt:'km'},
-  {key:'blocks_mined',  label:'Abgebaute Blöcke',     col:'Blöcke',    icon:'⛏️', color:'#ffab40', color2:'#8d6e63'},
-  {key:'diamonds',      label:'Diamanterze abgebaut', col:'Diamanten', icon:'💎', color:'#64ffda', color2:'#00b8d4'},
-  {key:'ancient_debris',label:'Antiker Schutt',       col:'Schutt',    icon:'🔥', color:'#ff6e40', color2:'#6d2c1f'},
-  {key:'crafted',       label:'Gecraftete Items',     col:'Gecraftet', icon:'🛠️', color:'#ffd740', color2:'#ff6d00'},
-  {key:'elytra',        label:'Elytra-Flug',          col:'Elytra',    icon:'🪽', color:'#8c9eff', color2:'#aa00ff', fmt:'km'},
-  {key:'jumps',         label:'Sprünge',              col:'Sprünge',   icon:'🐇', color:'#b2ff59', color2:'#00c853'},
-  {key:'fish',          label:'Gefangene Fische',     col:'Fische',    icon:'🎣', color:'#18ffff', color2:'#2979ff'},
-  {key:'trades',        label:'Dorfbewohner-Handel',  col:'Handel',    icon:'💰', color:'#76ff03', color2:'#1b5e20'},
-  {key:'damage_dealt',  label:'Schaden ausgeteilt',   col:'Schaden',   icon:'💥', color:'#ff4081', color2:'#ff6e40'},
+  {key:'playtime',      label:'Spielzeit',          col:'Spielzeit', color:'#10b981', fmt:'hours'},
+  {key:'deaths',        label:'Tode',               col:'Tode',      color:'#ef4444'},
+  {key:'mob_kills',     label:'Mob-Kills',          col:'Mob-Kills', color:'#8b5cf6'},
+  {key:'player_kills',  label:'Spieler-Kills',      col:'PvP-Kills', color:'#f97316'},
+  {key:'distance',      label:'Strecke',            col:'Strecke',   color:'#0ea5e9', fmt:'km'},
+  {key:'blocks_mined',  label:'Abgebaute Blöcke',   col:'Blöcke',    color:'#d97706'},
+  {key:'diamonds',      label:'Diamanterze',        col:'Diamanten', color:'#06b6d4'},
+  {key:'ancient_debris',label:'Antiker Schutt',     col:'Schutt',    color:'#b45309'},
+  {key:'crafted',       label:'Gecraftete Items',   col:'Gecraftet', color:'#ca8a04'},
+  {key:'elytra',        label:'Elytra-Flug',        col:'Elytra',    color:'#6366f1', fmt:'km'},
+  {key:'jumps',         label:'Sprünge',            col:'Sprünge',   color:'#22c55e'},
+  {key:'fish',          label:'Gefangene Fische',   col:'Fische',    color:'#0284c7'},
+  {key:'trades',        label:'Dorfbewohner-Handel',col:'Handel',    color:'#16a34a'},
+  {key:'damage_dealt',  label:'Schaden ausgeteilt', col:'Schaden',   color:'#db2777'},
 ];
-const nf  = new Intl.NumberFormat('de-DE');
-const nf1 = new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
-const STEVE = "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#6b4a2f"/><rect y="2" width="8" height="6" fill="#c69c6d"/><rect x="1" y="4" width="2" height="1" fill="#fff"/><rect x="5" y="4" width="2" height="1" fill="#fff"/><rect x="2" y="4" width="1" height="1" fill="#3a2a7a"/><rect x="5" y="4" width="1" height="1" fill="#3a2a7a"/><rect x="3" y="6" width="2" height="1" fill="#7a4a3a"/></svg>');
+const MET = Object.fromEntries(METRICS.map(m => [m.key, m]));
+const RECORD_KEYS = ['playtime','diamonds','distance','mob_kills','blocks_mined','deaths','elytra','player_kills','fish','crafted'];
+const nf = new Intl.NumberFormat('de-DE'), nf1 = new Intl.NumberFormat('de-DE', {maximumFractionDigits:1});
+const STEVE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#6b4a2f"/><rect y="2" width="8" height="6" fill="#c69c6d"/><rect x="1" y="4" width="2" height="1" fill="#fff"/><rect x="5" y="4" width="2" height="1" fill="#fff"/><rect x="2" y="4" width="1" height="1" fill="#3a2a7a"/><rect x="5" y="4" width="1" height="1" fill="#3a2a7a"/><rect x="3" y="6" width="2" height="1" fill="#7a4a3a"/></svg>');
+const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
 
-let DATA = null, STATUS = null, expanded = {}, sortKey = 'playtime', sortDir = -1;
+let DATA = null, STATUS = null;
+const UI = {metric:'score', range:'all', expanded:false, days:14, sortKey:'playtime', sortDir:-1};
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pretty = id => id.replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase());
-function fmt(m, v){
-  if (m.fmt === 'hours'){
-    if (v < 1) return Math.round(v*60) + ' min';
-    return nf1.format(v) + ' h';
-  }
-  if (m.fmt === 'km') return nf1.format(v) + ' km';
-  return nf.format(v);
+const pretty = id => id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+function hoursText(h){
+  if (h <= 0) return '0 min';
+  if (h < 1) return Math.round(h * 60) + ' min';
+  const H = Math.floor(h), M = Math.round((h - H) * 60);
+  return M ? `${H} h ${M} min` : `${H} h`;
 }
-function avatar(p, size=32){
+function fmt(m, v){
+  if (m.fmt === 'hours') return v < 1 ? Math.round(v * 60) + ' min' : nf1.format(v) + ' h';
+  if (m.fmt === 'km') return nf1.format(v) + ' km';
+  return nf.format(Math.round(v));
+}
+function avatar(p, size = 32){
   const id = p.name_known === false ? p.uuid : (p.name || p.uuid);
   return `<img loading="lazy" src="https://mc-heads.net/avatar/${encodeURIComponent(id)}/${size}" onerror="this.onerror=null;this.src='${STEVE}'" alt="">`;
 }
 function ago(ts){
   if (!ts) return '–';
-  const s = Date.now()/1000 - ts;
+  const s = Date.now() / 1000 - ts;
   if (s < 60) return 'gerade eben';
-  if (s < 3600) return `vor ${Math.floor(s/60)} Min.`;
-  if (s < 86400) return `vor ${Math.floor(s/3600)} Std.`;
-  const d = Math.floor(s/86400);
+  if (s < 3600) return `vor ${Math.floor(s / 60)} Min.`;
+  if (s < 86400) return `vor ${Math.floor(s / 3600)} Std.`;
+  const d = Math.floor(s / 86400);
   return d === 1 ? 'vor 1 Tag' : `vor ${d} Tagen`;
 }
+const dateObj = d => new Date(d + 'T12:00:00');
+const dLabel = d => { const x = dateObj(d); return `${x.getDate()}.${x.getMonth() + 1}.`; };
+const dLong = d => { const x = dateObj(d); return `${WD[x.getDay()]}, ${x.getDate()}.${x.getMonth() + 1}.`; };
+function addDays(d, n){ const x = dateObj(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }
 
+// ============================ Verlauf ============================
+const H = () => (DATA && DATA.history && DATA.history.days) || {};
+const today = () => (DATA && DATA.history && DATA.history.today) || new Date().toISOString().slice(0, 10);
+const dayKeys = () => Object.keys(H()).sort();
+function mondayOf(d){ const x = dateObj(d); const wd = (x.getDay() + 6) % 7; return addDays(d, -wd); }
+
+// Ausgangswerte fuer einen Zeitraum: {uuid: metrics} oder null (= kein Verlauf)
+function baseline(range){
+  const days = H();
+  if (range === 'today'){ return days[today()] ? days[today()].first : null; }
+  if (range === 'week'){
+    const mon = mondayOf(today());
+    const k = dayKeys().find(d => d >= mon);
+    return k ? days[k].first : null;
+  }
+  return null;
+}
+function rangeStart(range){
+  if (range === 'today') return today();
+  if (range === 'week'){ const mon = mondayOf(today()); return dayKeys().find(d => d >= mon) || null; }
+  return null;
+}
+const BASE = {};
+function value(p, key, range){
+  const cur = p.metrics[key] || 0;
+  if (range === 'all') return cur;
+  const b = BASE[range];
+  if (!b) return 0;
+  const start = b[p.uuid] ? (b[p.uuid][key] || 0) : 0;
+  return Math.max(0, cur - start);
+}
+// Wert eines Tages fuer alle Spieler: {uuid: delta}
+function dayDelta(d, key){
+  const days = H(), keys = dayKeys(), i = keys.indexOf(d);
+  if (i < 0) return null;
+  const prev = i > 0 ? days[keys[i - 1]] : null, cur = days[d], out = {};
+  for (const [u, m] of Object.entries(cur.last || {})){
+    const b = prev && prev.last && prev.last[u] ? prev.last[u][key] : (cur.first[u] ? cur.first[u][key] : 0);
+    out[u] = Math.max(0, (m[key] || 0) - (b || 0));
+  }
+  return out;
+}
+
+// ============================ Wertung ============================
+const SCORE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+function ranked(key, range = 'all'){
+  return DATA.players.map(p => ({p, v: value(p, key, range)})).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+}
+function computeScores(range = 'all'){
+  const sc = new Map(DATA.players.map(p => [p.uuid, {p, points:0, firsts:[], podiums:0, deathPenalty:0, active:false}]));
+  const award = (key, sign) => {
+    const list = ranked(key, range); let rank = 0;
+    list.forEach((x, i) => {
+      if (i === 0 || x.v !== list[i - 1].v) rank = i;
+      const e = sc.get(x.p.uuid), pts = SCORE_POINTS[rank] || 0;
+      e.active = true;
+      if (sign > 0){ e.points += pts; if (rank === 0) e.firsts.push(MET[key]); if (rank < 3) e.podiums++; }
+      else { e.points -= pts; e.deathPenalty = pts; }
+    });
+  };
+  METRICS.filter(m => m.key !== 'deaths').forEach(m => award(m.key, 1));
+  award('deaths', -1);
+  return [...sc.values()].filter(e => e.active).sort((a, b) => b.points - a.points || value(b.p, 'playtime', range) - value(a.p, 'playtime', range));
+}
+let SCORES = [];
+
+// ============================ Laden & Entschluesseln ============================
 const STATIC = !!window.CRAFTSTATS_STATIC;
 let PW = null, KEYCACHE = null;
 const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -333,8 +406,7 @@ async function decryptData(pw){
     KEYCACHE = {salt:enc.salt, pw, key};
   }
   const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(enc.iv)}, KEYCACHE.key, b64(enc.data));
-  const text = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  return JSON.parse(text);
+  return JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
 }
 async function load(){
   if (STATIC){
@@ -343,32 +415,25 @@ async function load(){
     catch(e){ if (e && e.name === 'OperationError'){ store.del(); PW = null; showGate('Das Passwort wurde geändert. Bitte neu eingeben.'); } }
     return;
   }
-  try{
-    const r = await fetch('/api/data'); DATA = await r.json();
-    render();
-  }catch(e){ document.getElementById('sub').textContent = 'Keine Verbindung zum lokalen Server.'; }
+  try { DATA = await (await fetch('/api/data')).json(); render(); }
+  catch(e){ document.getElementById('sync').textContent = 'Keine Verbindung'; }
+}
+async function loadStatus(){
+  if (STATIC){ renderStatus(); return liveStatus(); }
+  try { STATUS = await (await fetch('/api/status')).json(); } catch(e){ STATUS = null; }
+  renderStatus();
 }
 async function liveStatus(){
-  // Online-Version: wer gerade spielt, live ueber mcstatus.io abfragen (Fallback: Stand vom letzten Update)
   const t = DATA && DATA.status_target;
   if (!t) return;
-  try{
+  try {
     const r = await fetch(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(t.host)}${t.port ? ':' + t.port : ''}`, {cache:'no-store'});
     if (!r.ok) return;
     const j = await r.json();
-    STATUS = {
-      configured: true, live: true, online: !!j.online,
-      players_online: j.players?.online || 0, players_max: j.players?.max || 0,
-      version: j.version?.name_clean, motd: j.motd?.clean,
-      sample: (j.players?.list || []).map(p => ({name: p.name_clean || p.name_raw, uuid: p.uuid})),
-    };
+    STATUS = {configured:true, live:true, online:!!j.online, players_online:j.players?.online || 0, players_max:j.players?.max || 0,
+      version:j.version?.name_clean, motd:j.motd?.clean, sample:(j.players?.list || []).map(p => ({name:p.name_clean || p.name_raw, uuid:p.uuid}))};
     renderStatus();
-  }catch(e){ /* Dienst nicht erreichbar: letzter Stand bleibt stehen */ }
-}
-async function loadStatus(){
-  if (STATIC){ renderStatus(); liveStatus(); return; }
-  try{ STATUS = await (await fetch('/api/status')).json(); }catch(e){ STATUS = null; }
-  renderStatus();
+  } catch(e){}
 }
 function showGate(msg){
   document.getElementById('gate').classList.add('open');
@@ -378,182 +443,236 @@ function showGate(msg){
 async function unlock(pw, remember, silent){
   const btn = document.getElementById('gate-btn');
   btn.disabled = true; btn.textContent = 'Prüfe …';
-  try{
+  try {
     DATA = await decryptData(pw); STATUS = DATA.status || null; PW = pw;
     if (remember) store.set(pw); else store.del();
     document.getElementById('gate').classList.remove('open');
     render(); liveStatus();
-  }catch(e){
+  } catch(e){
     if (silent){ store.del(); showGate(''); }
     else {
       const box = document.querySelector('.gate-box'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
-      document.getElementById('gate-err').textContent = (e && e.name === 'OperationError') ? 'Falsches Passwort.' : 'Daten konnten nicht geladen werden. Versuch es gleich nochmal.';
+      document.getElementById('gate-err').textContent = (e && e.name === 'OperationError') ? 'Falsches Passwort.' : 'Daten konnten nicht geladen werden.';
       document.getElementById('gate-pw').select();
     }
-  }finally{ btn.disabled = false; btn.textContent = 'Stats anzeigen'; }
+  } finally { btn.disabled = false; btn.textContent = 'Anzeigen'; }
 }
 
-function renderStatus(){
-  const el = document.getElementById('status'), sec = document.getElementById('online-sec');
-  if (!STATUS || !STATUS.configured){ el.style.display='none'; sec.style.display='none'; return; }
-  el.style.display='';
-  if (STATUS.online){
-    el.innerHTML = `<span class="dot on"></span><span>Online · ${STATUS.players_online}/${STATUS.players_max} Spieler</span>`;
-    el.title = [STATUS.motd, STATUS.version, STATIC ? (STATUS.live ? 'live' : 'Stand: ' + ago(DATA?.status_checked)) : STATUS.latency_ms + ' ms'].filter(Boolean).join(' · ');
-    const sample = STATUS.sample || [];
-    sec.style.display = '';
-    document.getElementById('online').innerHTML = sample.length
-      ? sample.map(s => {
-          const p = DATA?.players.find(x => x.uuid === (s.uuid||'').toLowerCase()) || {name:s.name, uuid:s.uuid};
-          return `<span class="chip" data-uuid="${esc(p.uuid)}">${avatar(p,24)}${esc(s.name)}</span>`;
-        }).join('')
-      : `<span class="muted">${STATUS.players_online ? STATUS.players_online + ' Spieler online (Namen werden vom Server nicht übermittelt)' : 'Gerade ist niemand online.'}</span>`;
-  } else {
-    el.innerHTML = `<span class="dot off"></span><span>Server offline</span>`;
-    el.title = STATUS.error || '';
-    sec.style.display = 'none';
-  }
-}
-
+// ============================ Rendern ============================
 function render(){
-  const d = DATA, players = d.players;
-  document.title = (d.server_name || 'Server') + ' – Statistiken';
-  document.getElementById('title').innerHTML = '<span class="brand">' + esc(d.server_name || 'Server') + '</span><span>Stats</span>';
-  document.getElementById('sub').textContent = `${players.length} Spieler mit Statistiken` + (d.stats_path ? ` · Quelle: ${d.stats_path}` : '') + (STATIC ? ' · aktualisiert sich alle 15 Minuten' : '');
+  BASE.today = baseline('today'); BASE.week = baseline('week');
+  SCORES = computeScores('all');
+  document.getElementById('srv-name').textContent = DATA.server_name || 'BBCerver';
+  document.getElementById('brand-sub').textContent = `${DATA.players.length} Spieler · Server-Statistiken`;
   if (STATIC){
     document.getElementById('refresh').style.display = 'none';
-    document.getElementById('sync').innerHTML = d.last_sync ? `Stand: ${ago(d.last_sync)}` : '';
-  } else document.getElementById('sync').innerHTML = d.syncing
-    ? '<span class="muted">Synchronisiere …</span>'
-    : (d.last_sync ? `Aktualisiert ${ago(d.last_sync)}` : '<span class="muted">Noch nicht synchronisiert</span>');
-  document.getElementById('error').innerHTML = d.sync_error
-    ? `<div class="err"><b>Sync-Fehler:</b> ${esc(d.sync_error)}</div>` : '';
-
-  const sum = k => players.reduce((a,p) => a + (p.metrics[k]||0), 0);
-  const tiles = [
-    ['Spieler', nf.format(players.length), '🧑‍🤝‍🧑', '#7c4dff', '#536dfe'],
-    ['Gesamtspielzeit', nf.format(Math.round(sum('playtime'))) + ' h', '⏰', '#00c853', '#00b0ff'],
-    ['Tode gesamt', nf.format(sum('deaths')), '💀', '#ff1744', '#d500f9'],
-    ['Blöcke abgebaut', nf.format(sum('blocks_mined')), '⛏️', '#ff9100', '#ff3d00'],
-    ['Strecke gesamt', nf.format(Math.round(sum('distance'))) + ' km', '🧭', '#00b8d4', '#2962ff'],
-  ];
-  document.getElementById('summary').innerHTML = tiles.map(([l,v,i,c1,c2]) =>
-    `<div class="tile" style="background:linear-gradient(135deg,${c1},${c2})"><span class="ico">${i}</span><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
-
-  computeScores(); renderBest(); renderBoards(); renderTable(); renderStatus();
-}
-
-function ranked(key){
-  return DATA.players.filter(p => p.metrics[key] > 0).sort((a,b) => b.metrics[key] - a.metrics[key]);
-}
-
-// ---------- Bester Spieler (Punktesystem wie in der Formel 1) ----------
-const SCORE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const SCORE_METRICS = METRICS.filter(m => m.key !== 'deaths');
-let SCORES = [];
-function computeScores(){
-  const sc = new Map(DATA.players.map(p => [p.uuid, {p, points:0, firsts:[], podiums:0, deathPenalty:0, active:false}]));
-  for (const m of SCORE_METRICS){
-    const list = ranked(m.key);
-    let rank = 0;
-    list.forEach((p, i) => {
-      if (i === 0 || p.metrics[m.key] !== list[i-1].metrics[m.key]) rank = i;  // Gleichstand = gleicher Platz
-      const e = sc.get(p.uuid);
-      e.points += SCORE_POINTS[rank] || 0;
-      e.active = true;
-      if (rank === 0) e.firsts.push(m);
-      if (rank < 3) e.podiums++;
-    });
+    document.getElementById('sync').textContent = DATA.last_sync ? `Stand ${ago(DATA.last_sync)}` : '';
+  } else {
+    document.getElementById('sync').textContent = DATA.syncing ? 'Synchronisiere …' : (DATA.last_sync ? `Stand ${ago(DATA.last_sync)}` : 'Noch nicht synchronisiert');
   }
-  // Tode zaehlen negativ: meiste Tode -25, dann -18, -15 ... bis -1
-  const dl = ranked('deaths');
-  let drank = 0;
-  dl.forEach((p, i) => {
-    if (i === 0 || p.metrics.deaths !== dl[i-1].metrics.deaths) drank = i;
-    const e = sc.get(p.uuid), pen = SCORE_POINTS[drank] || 0;
-    e.points -= pen; e.deathPenalty = pen; e.active = true;
-  });
-  SCORES = [...sc.values()].filter(e => e.active)
-    .sort((a, b) => b.points - a.points || b.p.metrics.playtime - a.p.metrics.playtime);
+  document.getElementById('error').innerHTML = DATA.sync_error ? `<div class="err"><b>Sync-Fehler:</b> ${esc(DATA.sync_error)}</div>` : '';
+  const ks = dayKeys();
+  document.getElementById('footer').textContent = 'Daten aus den Statistik-Dateien des Servers' +
+    (ks.length ? ` · Verlauf seit ${dLabel(ks[0])}${new Date().getFullYear() !== dateObj(ks[0]).getFullYear() ? dateObj(ks[0]).getFullYear() : ''}` : '') +
+    (STATIC ? ' · aktualisiert sich alle 15 Minuten' : '');
+  renderKpis(); renderHighlights(); renderActivity(); renderTabs(); renderRanking(); renderTable(); renderStatus();
 }
-function scoreRank(uuid){ const i = SCORES.findIndex(e => e.p.uuid === uuid); return i < 0 ? null : {rank: i + 1, e: SCORES[i]}; }
 
-function renderBest(){
-  const sec = document.getElementById('best-sec');
+function sumOf(key, range){ return DATA.players.reduce((a, p) => a + value(p, key, range), 0); }
+function renderKpis(){
+  const hasToday = !!BASE.today, hasWeek = !!BASE.week;
+  const activeToday = hasToday ? DATA.players.filter(p => value(p, 'playtime', 'today') > 0).length : 0;
+  const plus = (key, f) => hasToday ? `<span class="up">+${f(sumOf(key, 'today'))}</span> heute` : '&nbsp;';
+  const weekStart = rangeStart('week');
+  const tiles = [
+    ['Spieler', nf.format(DATA.players.length), hasToday ? `${activeToday} heute aktiv` : '&nbsp;'],
+    ['Gesamtspielzeit', nf.format(Math.round(sumOf('playtime', 'all'))) + ' h', plus('playtime', v => hoursText(v))],
+    ['Diese Woche gespielt', hasWeek ? nf1.format(sumOf('playtime', 'week')) + ' h' : '–',
+      hasWeek ? (weekStart > mondayOf(today()) ? `seit ${dLabel(weekStart)} (Beginn Verlauf)` : 'seit Montag') : 'Verlauf startet gerade'],
+    ['Gerade online', '<span id="kpi-online">–</span>', '<span id="kpi-online-sub">&nbsp;</span>'],
+    ['Blöcke abgebaut', nf.format(sumOf('blocks_mined', 'all')), plus('blocks_mined', v => nf.format(v))],
+    ['Tode', nf.format(sumOf('deaths', 'all')), plus('deaths', v => nf.format(v))],
+  ];
+  document.getElementById('kpis').innerHTML = tiles.map(([l, v, s]) =>
+    `<div class="card kpi"><div class="l">${l}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`).join('');
+}
+
+function miniList(list, key, emptyText){
+  if (!list.length) return `<div class="empty">${emptyText}</div>`;
+  const max = list[0].v || 1, m = MET[key];
+  return '<div class="mini">' + list.map(x => `
+    <div class="mini-row" data-open="${x.p.uuid}">${avatar(x.p, 26)}<span class="n">${esc(x.p.name)}</span><span class="v num">${m.fmt === 'hours' ? hoursText(x.v) : fmt(m, x.v)}</span></div>
+    <div class="mini-bar"><i style="width:${(x.v / max * 100).toFixed(1)}%"></i></div>`).join('') + '</div>';
+}
+function renderHighlights(){
   const b = SCORES[0];
-  if (!b){ sec.style.display = 'none'; return; }
-  sec.style.display = '';
-  const firsts = b.firsts.map(m => `<span class="best-chip" style="--c:${m.color}">${m.icon} ${m.col}</span>`).join('');
-  const behind = SCORES.slice(1, 3).map((e, i) =>
-    `<span class="best-next" data-uuid="${e.p.uuid}">${['🥈','🥉'][i]} ${esc(e.p.name)} <b>${e.points}</b></span>`).join('');
-  sec.innerHTML = `
-    <div class="best" data-uuid="${b.p.uuid}">
-      <div class="best-crown">👑</div>
-      <div class="best-ava">${avatar(b.p, 96)}</div>
-      <div class="best-main">
-        <div class="best-label">Bester Spieler</div>
-        <div class="best-name">${esc(b.p.name)}</div>
-        <div class="best-pts"><b>${b.points}</b> Punkte · ${b.firsts.length}× Platz 1 · ${b.podiums}× unter den Top 3${b.deathPenalty ? ` · <span class="best-pen">−${b.deathPenalty} für Tode 💀</span>` : ''}</div>
-        ${firsts ? `<div class="best-chips">${firsts}</div>` : ''}
-      </div>
-      <div class="best-side">
-        ${behind ? `<div class="best-behind">Dahinter</div>${behind}` : ''}
-        <details class="best-info" onclick="event.stopPropagation()"><summary>Wie wird gerechnet?</summary>
-          In jeder Rangliste bekommen die Top 10 Punkte: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1.
-          Tode zählen negativ: Wer die meisten Tode hat, bekommt 25 Punkte abgezogen, Platz 2 −18 usw.
-          Wer zusammen die meisten Punkte hat, ist bester Spieler. Wird bei jedem Update neu berechnet.</details>
-      </div>
-    </div>`;
+  const mvp = b ? `
+    <div class="card span2">
+      <div class="hl-label">Spieler der Saison</div>
+      <div class="mvp" data-open="${b.p.uuid}">${avatar(b.p, 64)}
+        <div><div class="mvp-name">${esc(b.p.name)}</div>
+          <div class="mvp-pts"><b class="num">${b.points}</b> Punkte · ${b.firsts.length}× Platz 1 · ${b.podiums}× Top 3${b.deathPenalty ? ` · <span class="neg">−${b.deathPenalty} für Tode</span>` : ''}</div></div></div>
+      ${b.firsts.length ? `<div class="chips">${b.firsts.map(m => `<span class="chip"><span class="dot" style="background:${m.color}"></span>${m.col}</span>`).join('')}</div>` : ''}
+      <div class="behind">${SCORES.slice(1, 3).map((e, i) => `<div data-open="${e.p.uuid}"><span class="rank r${i + 2}">${i + 2}</span>${avatar(e.p, 22)}${esc(e.p.name)}<b class="num">${e.points}</b></div>`).join('')}</div>
+      <details class="how"><summary>Wie wird gerechnet?</summary>
+        In jeder Rangliste bekommen die Top 10 Punkte: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Tode zählen negativ:
+        Wer die meisten Tode hat, bekommt 25 Punkte abgezogen, Platz 2 −18 usw. Wird bei jedem Update neu berechnet.</details>
+    </div>` : '';
+  const noHist = 'Der Verlauf startet gerade – ab dem nächsten Update steht hier etwas.';
+  const todayList = BASE.today ? ranked('playtime', 'today').slice(0, 3) : [];
+  const weekList = BASE.week ? ranked('playtime', 'week').slice(0, 3) : [];
+  const ws = rangeStart('week');
+  const todayCard = `<div class="card"><div class="hl-label">Heute am aktivsten</div>
+      ${miniList(todayList, 'playtime', BASE.today ? 'Heute hat noch niemand gespielt.' : noHist)}</div>`;
+  const weekCard = `<div class="card"><div class="hl-label">Diese Woche am aktivsten</div>
+      ${miniList(weekList, 'playtime', BASE.week ? 'Diese Woche hat noch niemand gespielt.' : noHist)}
+      ${BASE.week && ws > mondayOf(today()) ? `<div class="sec-note">seit ${dLabel(ws)} (Beginn Verlauf)</div>` : ''}</div>`;
+  const recs = RECORD_KEYS.map(k => { const top = ranked(k)[0]; return top ? {m:MET[k], ...top} : null; }).filter(Boolean);
+  const recCard = `<div class="card span2" style="grid-column:1/-1"><div class="hl-label">Rekorde</div>
+    <div class="records">${recs.map(r => `
+      <div class="rec" data-metric="${r.m.key}"><span class="lab"><span class="dot" style="background:${r.m.color}"></span>${r.m.col}</span>
+        ${avatar(r.p, 22)}<span class="rec-n">${esc(r.p.name)}</span><span class="v num">${fmt(r.m, r.v)}</span></div>`).join('')}</div></div>`;
+  document.getElementById('highlights').innerHTML = mvp + todayCard + weekCard + recCard;
 }
 
-function scoreBoard(){
-  const list = expanded.score ? SCORES : SCORES.slice(0, 10);
-  const max = Math.max(1, SCORES[0]?.points || 1);
-  const rows = list.map((e, i) => `
-      <div class="row ${i<3 ? 'p'+(i+1) : ''}" data-uuid="${e.p.uuid}">
-        ${i<3 ? `<span class="rank medal">${['🥇','🥈','🥉'][i]}</span>` : `<span class="rank">${i+1}</span>`}${avatar(e.p,26)}
-        <span class="n">${esc(e.p.name)}</span><span class="val">${e.points} P.</span>
-      </div>
-      <div class="bar"><i style="width:${Math.max(0, e.points/max*100).toFixed(1)}%"></i></div>`).join('');
-  const more = SCORES.length > 10 ? `<button class="more" data-expand="score">${expanded.score ? 'Weniger' : 'Alle ' + SCORES.length}</button>` : '';
-  return `<div class="board score-board" style="--c:#ffd54f;--c2:#ff9100"><div class="board-h"><span class="em">👑</span><b>Gesamtwertung</b>${more}</div>
-    ${rows || '<div class="empty">Noch keine Daten</div>'}</div>`;
+// ---------- Balkendiagramm (eine Reihe, Hover-Tooltip) ----------
+function niceMax(v){
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+function barChart(el, items, unitFmt){
+  const W = Math.max(300, el.clientWidth - 28), Hh = 190, L = 38, R = 6, T = 10, B = 26;
+  const pw = W - L - R, ph = Hh - T - B, n = items.length;
+  const max = niceMax(Math.max(...items.map(i => i.value || 0), 0));
+  const slot = pw / n, bw = Math.max(3, Math.min(26, slot - 2));
+  const y = v => T + ph - (v / max) * ph;
+  const ticks = [0, max / 2, max];
+  const every = Math.ceil(n / 10);
+  let bars = '';
+  items.forEach((it, i) => {
+    if (it.value == null || it.value <= 0) return;
+    const x = L + i * slot + (slot - bw) / 2, top = y(it.value), h = T + ph - top, r = Math.min(4, bw / 2, h);
+    bars += `<path class="bar" data-i="${i}" d="M${x},${T + ph} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${T + ph} Z"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" height="${Hh}" role="img">
+    <g class="grid">${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/>`).join('')}</g>
+    <g class="axis">${ticks.map(t => `<text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${unitFmt(t, true)}</text>`).join('')}
+      ${items.map((it, i) => (i % every === 0 || i === n - 1) && (i === n - 1 || n - 1 - i >= every / 2 || i % every === 0)
+        ? `<text x="${L + i * slot + slot / 2}" y="${Hh - 6}" text-anchor="middle">${it.label}</text>` : '').join('')}</g>
+    ${bars}
+    <rect class="hit" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/>
+  </svg><div class="tip"></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hit = el.querySelector('.hit');
+  const move = ev => {
+    const rect = svg.getBoundingClientRect(), sx = (ev.clientX - rect.left) * (W / rect.width);
+    const i = Math.max(0, Math.min(n - 1, Math.floor((sx - L) / slot)));
+    const it = items[i];
+    svg.querySelectorAll('.bar').forEach(b => b.classList.toggle('dim', +b.dataset.i !== i));
+    tip.innerHTML = it.tip; tip.style.opacity = 1;
+    const cx = (L + i * slot + slot / 2) * (rect.width / W) + 14;
+    const cy = (it.value > 0 ? y(it.value) : T + ph) * (rect.height / Hh) + 8;
+    tip.style.left = Math.max(70, Math.min(rect.width - 50, cx)) + 'px'; tip.style.top = cy + 'px';
+  };
+  hit.addEventListener('mousemove', move);
+  hit.addEventListener('mouseleave', () => { tip.style.opacity = 0; svg.querySelectorAll('.bar').forEach(b => b.classList.remove('dim')); });
+}
+function dailyItems(nDays, uuid){
+  const t = today(), items = [], keys = new Set(dayKeys());
+  for (let i = nDays - 1; i >= 0; i--){
+    const d = addDays(t, -i);
+    if (!keys.has(d)){ items.push({label:dLabel(d), value:null, tip:`<b>${dLong(d)}</b> · keine Daten`}); continue; }
+    const dd = dayDelta(d, 'playtime');
+    const vals = uuid ? [dd[uuid] || 0] : Object.values(dd);
+    const v = vals.reduce((a, b) => a + b, 0), active = Object.values(dd).filter(x => x > 0).length;
+    items.push({label:dLabel(d), value:v,
+      tip:`<b>${dLong(d)}</b> · ${hoursText(v)} gespielt${uuid ? '' : ` · ${active} ${active === 1 ? 'Spieler' : 'Spieler'} aktiv`}${d === t ? ' (bisher)' : ''}`});
+  }
+  return items;
+}
+const hourAxis = (v, axis) => axis ? (v >= 100 ? nf.format(Math.round(v)) : nf1.format(v)) + ' h' : hoursText(v);
+function renderActivity(){
+  const el = document.getElementById('activity'), ks = dayKeys();
+  barChart(el, dailyItems(UI.days), hourAxis);
+  document.getElementById('activity-note').textContent = ks.length < 2
+    ? `Der Verlauf läuft seit ${ks.length ? dLong(ks[0]) : 'heute'}. Das Diagramm füllt sich mit jedem Tag.` : '';
 }
 
-function renderBoards(){
-  document.getElementById('boards').innerHTML = scoreBoard() + METRICS.map(m => {
-    const list = ranked(m.key), show = expanded[m.key] ? list : list.slice(0,10);
-    const max = list[0]?.metrics[m.key] || 1;
-    const rows = show.map((p,i) => `
-      <div class="row ${i<3 ? 'p'+(i+1) : ''}" data-uuid="${p.uuid}">
-        ${i<3 ? `<span class="rank medal">${['🥇','🥈','🥉'][i]}</span>` : `<span class="rank">${i+1}</span>`}${avatar(p,26)}
-        <span class="n">${esc(p.name)}</span><span class="val">${fmt(m, p.metrics[m.key])}</span>
-      </div>
-      <div class="bar"><i style="width:${(p.metrics[m.key]/max*100).toFixed(1)}%;background:${m.color}"></i></div>`).join('');
-    const more = list.length > 10 ? `<button class="more" data-expand="${m.key}">${expanded[m.key] ? 'Weniger' : 'Alle ' + list.length}</button>` : '';
-    return `<div class="board" style="--c:${m.color};--c2:${m.color2}"><div class="board-h"><span class="em">${m.icon}</span><b>${m.label}</b>${more}</div>
-      ${rows || '<div class="empty">Noch keine Daten</div>'}</div>`;
-  }).join('');
+// ---------- Ranglisten ----------
+function renderTabs(){
+  const tabs = [{key:'score', col:'Gesamtwertung', color:'#0f172a'}, ...METRICS];
+  document.getElementById('tabs').innerHTML = tabs.map(t =>
+    `<button class="tab ${UI.metric === t.key ? 'on' : ''}" data-tab="${t.key}"><span class="dot" style="background:${t.color}"></span>${t.col}</button>`).join('');
+}
+function rangeNote(){
+  if (UI.range === 'all') return '';
+  if (!BASE[UI.range]) return 'Der Verlauf startet gerade – Werte gibt es ab dem nächsten Update.';
+  const s = rangeStart(UI.range);
+  if (UI.range === 'week') return s > mondayOf(today()) ? `Seit ${dLong(s)} (Beginn des Verlaufs)` : `Seit Montag, ${dLabel(s)}`;
+  return `Heute, ${dLong(today())}`;
+}
+function renderRanking(){
+  const el = document.getElementById('ranking'), range = UI.range;
+  let rows = [], title, valText;
+  if (UI.metric === 'score'){
+    const sc = range === 'all' ? SCORES : computeScores(range);
+    title = 'Gesamtwertung';
+    rows = sc.filter(e => range === 'all' || e.points !== 0).map(e => ({p:e.p, v:e.points,
+      txt:`${e.points} P.`, sub: e.deathPenalty ? `−${e.deathPenalty} Tode` : ''}));
+  } else {
+    const m = MET[UI.metric]; title = m.label;
+    rows = ranked(m.key, range).map(x => ({p:x.p, v:x.v, txt: m.fmt === 'hours' && range !== 'all' ? hoursText(x.v) : fmt(m, x.v)}));
+  }
+  const max = Math.max(1, rows[0] ? rows[0].v : 1);
+  const shown = UI.expanded ? rows : rows.slice(0, 10);
+  const note = rangeNote();
+  el.innerHTML = `<div class="rk-h"><div class="rk-t">${title}</div><div class="sec-note">${note || `${rows.length} Spieler`}</div></div>` +
+    (shown.length ? shown.map((r, i) => `
+      <div class="row" data-open="${r.p.uuid}"><span class="rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span>${avatar(r.p, 28)}
+        <span class="n">${esc(r.p.name)}</span><span class="barw"><i style="width:${Math.max(0, r.v / max * 100).toFixed(1)}%"></i></span>
+        <span class="v num">${r.txt}${r.sub ? `<div class="sub">${r.sub}</div>` : ''}</span></div>`).join('')
+      : `<div class="empty" style="padding:16px 18px">${range === 'all' ? 'Noch keine Daten.' : (BASE[range] ? 'In diesem Zeitraum noch nichts.' : '')}</div>`) +
+    (rows.length > 10 ? `<button class="more-btn" id="more">${UI.expanded ? 'Weniger anzeigen' : `Alle ${rows.length} anzeigen`}</button>` : '');
+  const more = document.getElementById('more');
+  if (more) more.onclick = () => { UI.expanded = !UI.expanded; renderRanking(); };
 }
 
+// ---------- Tabelle ----------
 function renderTable(){
   const q = document.getElementById('search').value.trim().toLowerCase();
   let rows = DATA.players.filter(p => !q || p.name.toLowerCase().includes(q));
-  rows.sort((a,b) => {
-    if (sortKey === 'name') return sortDir * a.name.localeCompare(b.name);
-    if (sortKey === 'last_saved') return sortDir * (a.last_saved - b.last_saved);
-    return sortDir * (a.metrics[sortKey] - b.metrics[sortKey]);
-  });
+  rows.sort((a, b) => UI.sortKey === 'name' ? UI.sortDir * a.name.localeCompare(b.name)
+    : UI.sortKey === 'last_saved' ? UI.sortDir * (a.last_saved - b.last_saved) : UI.sortDir * (a.metrics[UI.sortKey] - b.metrics[UI.sortKey]));
   const cols = [{key:'name', col:'Spieler'}, ...METRICS, {key:'last_saved', col:'Zuletzt aktiv'}];
-  const th = cols.map(c => `<th data-sort="${c.key}" class="${c.key===sortKey?'sorted':''}">${c.icon ? c.icon+' ' : ''}${c.col}${c.key===sortKey ? (sortDir<0?' ▼':' ▲') : ''}</th>`).join('');
-  const body = rows.map(p => `<tr data-uuid="${p.uuid}">
-      <td><span class="pl">${avatar(p,22)}${esc(p.name)}</span></td>
-      ${METRICS.map(m => `<td>${fmt(m, p.metrics[m.key])}</td>`).join('')}
-      <td class="muted">${ago(p.last_saved)}</td></tr>`).join('');
-  document.getElementById('table').innerHTML = `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>`;
-  document.getElementById('count').textContent = q ? `${rows.length} von ${DATA.players.length}` : '';
+  const th = cols.map(c => `<th data-sort="${c.key}" class="${c.key === UI.sortKey ? 'sorted' : ''}">${c.col}${c.key === UI.sortKey ? (UI.sortDir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('');
+  document.getElementById('table').innerHTML = `<thead><tr>${th}</tr></thead><tbody>${rows.map(p => `<tr data-open="${p.uuid}">
+    <td><span class="pl">${avatar(p, 22)}${esc(p.name)}</span></td>${METRICS.map(m => `<td class="num">${fmt(m, p.metrics[m.key])}</td>`).join('')}
+    <td class="muted">${ago(p.last_saved)}</td></tr>`).join('')}</tbody>`;
 }
 
+// ---------- Status ----------
+function renderStatus(){
+  const el = document.getElementById('status'), kv = document.getElementById('kpi-online'), ks = document.getElementById('kpi-online-sub');
+  if (!STATUS || !STATUS.configured){ el.style.display = 'none'; if (kv){ kv.textContent = '–'; ks.innerHTML = 'Server-Adresse fehlt'; } return; }
+  el.style.display = '';
+  if (STATUS.online){
+    el.innerHTML = `<span class="dot on"></span><span>Online · ${STATUS.players_online}/${STATUS.players_max}</span>`;
+    el.title = [STATUS.motd, STATUS.version, STATUS.live ? 'live' : (STATIC ? 'Stand ' + ago(DATA?.status_checked) : '')].filter(Boolean).join(' · ');
+    if (kv){
+      kv.textContent = STATUS.players_online;
+      const s = STATUS.sample || [];
+      ks.innerHTML = s.length ? `<div class="faces">${s.slice(0, 8).map(x => {
+          const p = DATA.players.find(y => y.uuid === (x.uuid || '').toLowerCase()) || {name:x.name, uuid:x.uuid};
+          return `<span title="${esc(x.name)}" data-open="${esc(p.uuid)}" style="cursor:pointer">${avatar(p, 24)}</span>`; }).join('')}</div>`
+        : (STATUS.players_online ? 'Namen werden nicht übermittelt' : 'Niemand online');
+    }
+  } else {
+    el.innerHTML = `<span class="dot off"></span><span>Offline</span>`; el.title = STATUS.error || '';
+    if (kv){ kv.textContent = '0'; ks.textContent = 'Server offline'; }
+  }
+}
+
+// ============================ Spieler-Ansicht ============================
 const CUSTOM_DE = {
   play_time:'Spielzeit', total_world_time:'Zeit in der Welt', time_since_death:'Zeit seit dem letzten Tod',
   time_since_rest:'Zeit seit dem letzten Schlafen', sneak_time:'Zeit geschlichen',
@@ -603,157 +722,125 @@ const MOB_DE = {zombie:'Zombie',skeleton:'Skelett',creeper:'Creeper',spider:'Spi
   llama:'Lama',polar_bear:'Eisbär',panda:'Panda',dolphin:'Delfin',bat:'Fledermaus',mooshroom:'Mooshroom',
   zombie_villager:'Zombiedorfbewohner',player:'Spieler'};
 const CATS = [
-  {key:'custom',    title:'Allgemein',        icon:'📊', color:'#7c4dff', show:12},
-  {key:'mined',     title:'Abgebaut',         icon:'⛏️', color:'#ffab40', show:8},
-  {key:'killed',    title:'Getötete Mobs',    icon:'⚔️', color:'#ff5252', show:8, mob:true},
-  {key:'killed_by', title:'Gestorben durch',  icon:'💀', color:'#d500f9', show:8, mob:true},
-  {key:'crafted',   title:'Gecraftet',        icon:'🛠️', color:'#ffd740', show:8},
-  {key:'used',      title:'Benutzt / platziert', icon:'🧱', color:'#40c4ff', show:8},
-  {key:'picked_up', title:'Aufgehoben',       icon:'🎒', color:'#69f0ae', show:8},
-  {key:'dropped',   title:'Fallen gelassen',  icon:'🗑️', color:'#ff9100', show:8},
-  {key:'broken',    title:'Kaputt gegangen',  icon:'🔨', color:'#8d6e63', show:8},
+  {key:'custom',    title:'Allgemein',          color:'#4f46e5', show:12},
+  {key:'mined',     title:'Abgebaut',           color:'#d97706', show:8},
+  {key:'killed',    title:'Getötete Mobs',      color:'#ef4444', show:8, mob:true},
+  {key:'killed_by', title:'Gestorben durch',    color:'#8b5cf6', show:8, mob:true},
+  {key:'crafted',   title:'Gecraftet',          color:'#ca8a04', show:8},
+  {key:'used',      title:'Benutzt / platziert',color:'#0ea5e9', show:8},
+  {key:'picked_up', title:'Aufgehoben',         color:'#10b981', show:8},
+  {key:'dropped',   title:'Fallen gelassen',    color:'#f97316', show:8},
+  {key:'broken',    title:'Kaputt gegangen',    color:'#78716c', show:8},
 ];
 const TIME_KEYS = new Set(['play_time','total_world_time','time_since_death','time_since_rest','sneak_time']);
-function fmtDuration(sec){
-  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60);
-  if (h) return `${nf.format(h)} h ${m} min`;
-  if (m) return `${m} min`;
-  return `${Math.round(sec)} s`;
-}
+function fmtDuration(sec){ const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${nf.format(h)} h ${m} min` : m ? `${m} min` : `${Math.round(sec)} s`; }
 function customLabel(k){ return CUSTOM_DE[k] || pretty(k.replace(/_one_cm$/, '')); }
 function customValue(k, v){
-  if (k.endsWith('_one_cm')) return v >= 100000 ? nf1.format(v/100000) + ' km' : nf.format(Math.round(v/100)) + ' m';
-  if (TIME_KEYS.has(k)) return fmtDuration(v/20);
-  if (k.startsWith('damage_')) return nf1.format(v/20) + ' ❤';
+  if (k.endsWith('_one_cm')) return v >= 100000 ? nf1.format(v / 100000) + ' km' : nf.format(Math.round(v / 100)) + ' m';
+  if (TIME_KEYS.has(k)) return fmtDuration(v / 20);
+  if (k.startsWith('damage_')) return nf1.format(v / 20) + ' ❤';
   return nf.format(v);
 }
+function statLabel(cat, k){ const c = CATS.find(x => x.key === cat); return cat === 'custom' ? customLabel(k) : (c && c.mob ? (MOB_DE[k] || pretty(k)) : pretty(k)); }
+function statValue(cat, k, v){ return cat === 'custom' ? customValue(k, v) : nf.format(v); }
 let MODAL = {uuid:null, open:{}, q:''};
 
 function openPlayer(uuid){
   const p = DATA.players.find(x => x.uuid === uuid);
   if (!p) return;
   if (MODAL.uuid !== uuid) MODAL = {uuid, open:{}, q:''};
-  const sr = scoreRank(p.uuid);
-  const scoreTile = `<div class="tile" style="--c:#ffd54f"><div class="l">👑 Gesamtwertung</div><div class="v">${sr ? sr.e.points + ' P.' : '–'}</div>
-      <div class="rk ${sr && sr.rank<=3 ? 'top':''}">${sr ? `Platz ${sr.rank} von ${SCORES.length}${sr.e.deathPenalty ? ` · −${sr.e.deathPenalty} für Tode` : ''}` : 'Noch keine Punkte'}</div></div>`;
-  const tiles = scoreTile + METRICS.map(m => {
-    const list = ranked(m.key), r = list.indexOf(p) + 1;
-    return `<div class="tile" style="--c:${m.color}"><div class="l">${m.icon} ${m.col}</div><div class="v">${fmt(m, p.metrics[m.key])}</div>
-      <div class="rk ${r && r<=3 ? 'top':''}">${r ? `Platz ${r} von ${list.length}` : '–'}</div></div>`;
-  }).join('');
+  const si = SCORES.findIndex(e => e.p.uuid === uuid), se = SCORES[si];
+  const tile = (label, color, v, r, top) => `<div class="mt"><div class="l"><span class="dot" style="background:${color}"></span>${label}</div><div class="v num">${v}</div><div class="r ${top ? 'gold' : ''}">${r}</div></div>`;
+  const tiles = tile('Gesamtwertung', '#0f172a', se ? se.points + ' P.' : '–', se ? `Platz ${si + 1} von ${SCORES.length}${se.deathPenalty ? ` · −${se.deathPenalty} Tode` : ''}` : '–', si >= 0 && si < 3) +
+    METRICS.map(m => {
+      const list = ranked(m.key), r = list.findIndex(x => x.p === p) + 1;
+      const td = BASE.today ? value(p, m.key, 'today') : 0;
+      return tile(m.col, m.color, fmt(m, p.metrics[m.key]), (r ? `Platz ${r} von ${list.length}` : '–') + (td > 0 ? ` · <span class="up">+${m.fmt === 'hours' ? hoursText(td) : fmt(m, td)}</span>` : ''), r && r <= 3);
+    }).join('');
   document.getElementById('modal').innerHTML = `
-    <div class="m-head">${avatar(p,72)}<div><h3>${esc(p.name)}</h3>
-      <div class="muted">Zuletzt aktiv ${ago(p.last_saved)} · ${fmt(METRICS[0], p.metrics.playtime)} gespielt</div></div>
-      <button class="close" id="close">Schließen</button></div>
+    <div class="m-head">${avatar(p, 64)}<div><h3>${esc(p.name)}</h3>
+      <div class="muted">Zuletzt aktiv ${ago(p.last_saved)} · ${fmt(MET.playtime, p.metrics.playtime)} gespielt</div></div>
+      <button class="btn-ghost close" id="close">Schließen</button></div>
     <div class="m-body">
-      <div class="mgrid">${tiles}</div>
-      <div class="m-search"><input type="search" id="m-search" placeholder="In allen Stats suchen … (z. B. Herzen, Truhen, diamond)" value="${esc(MODAL.q)}"></div>
-      <div class="cats" id="cats"></div>
+      <div class="mtiles">${tiles}</div>
+      <div class="m-sec card" style="padding:0"><div class="card-h"><div><div class="card-t">Spielzeit pro Tag</div><div class="card-s">Letzte 14 Tage</div></div></div>
+        <div class="chart" id="p-chart"></div></div>
+      <div class="m-sec"><h4>Alle Statistiken</h4>
+        <input type="search" class="m-search" id="m-search" placeholder="Suchen … (z. B. Herzen, Truhen, diamond)" value="${esc(MODAL.q)}">
+        <div class="cats" id="cats"></div></div>
     </div>`;
-  renderCats(p);
   document.getElementById('modal-bg').classList.add('open');
+  barChart(document.getElementById('p-chart'), dailyItems(14, p.uuid), hourAxis);
+  renderCats(p);
   document.getElementById('close').onclick = closeModal;
-  const si = document.getElementById('m-search');
-  si.oninput = () => { MODAL.q = si.value; renderCats(p); };
+  const s = document.getElementById('m-search');
+  s.oninput = () => { MODAL.q = s.value; renderCats(p); };
 }
-
 function renderCats(p){
   const st = p.stats || {}, q = MODAL.q.trim().toLowerCase();
   const html = CATS.map(c => {
-    const raw = st[c.key] || {};
-    let rows = Object.entries(raw).map(([k, v]) => {
-      const label = c.key === 'custom' ? customLabel(k) : (c.mob ? (MOB_DE[k] || pretty(k)) : pretty(k));
-      const val = c.key === 'custom' ? customValue(k, v) : nf.format(v);
-      return {k, v, label, val};
-    });
-    if (c.key === 'custom'){
-      const pos = k => { const i = CUSTOM_ORDER.indexOf(k); return i < 0 ? 999 : i; };
-      rows.sort((a, b) => pos(a.k) - pos(b.k) || a.label.localeCompare(b.label, 'de'));
-    } else rows.sort((a, b) => b.v - a.v);
+    let rows = Object.entries(st[c.key] || {}).map(([k, v]) => ({k, v, label:statLabel(c.key, k), val:statValue(c.key, k, v)}));
+    if (c.key === 'custom'){ const pos = k => { const i = CUSTOM_ORDER.indexOf(k); return i < 0 ? 999 : i; }; rows.sort((a, b) => pos(a.k) - pos(b.k) || a.label.localeCompare(b.label, 'de')); }
+    else rows.sort((a, b) => b.v - a.v);
     const total = c.key === 'custom' ? null : rows.reduce((s, r) => s + r.v, 0);
     if (q) rows = rows.filter(r => r.label.toLowerCase().includes(q) || r.k.includes(q.replace(/ /g, '_')));
     if (!rows.length && q) return '';
-    const open = MODAL.open[c.key] || q;
-    const shown = open ? rows : rows.slice(0, c.show);
-    const more = !q && rows.length > c.show
-      ? `<button class="cat-more" data-cat="${c.key}">${open ? 'Weniger anzeigen' : `Alle ${rows.length} anzeigen`}</button>` : '';
-    return `<div class="cat" style="--c:${c.color}">
-      <div class="cat-h"><span>${c.icon}</span><b>${c.title}</b>${total !== null ? `<span class="cat-sum">${nf.format(total)} gesamt</span>` : ''}</div>
-      <div class="cat-list">${shown.length ? shown.map(r => `<div class="stat-row" data-cat="${c.key}" data-k="${esc(r.k)}" title="Rangliste für ${esc(r.label)} anzeigen"><span>${esc(r.label)}</span><span>${r.val}</span></div>`).join('')
-        : '<div><span class="muted">Noch nichts</span><span></span></div>'}</div>${more}</div>`;
+    const open = MODAL.open[c.key] || q, shown = open ? rows : rows.slice(0, c.show);
+    return `<div class="cat"><div class="cat-h"><span class="dot" style="background:${c.color}"></span><b>${c.title}</b>${total !== null ? `<span class="cat-sum">${nf.format(total)} gesamt</span>` : ''}</div>
+      <div class="cat-list">${shown.length ? shown.map(r => `<div class="stat-row" data-cat="${c.key}" data-k="${esc(r.k)}"><span>${esc(r.label)}</span><span class="num">${r.val}</span></div>`).join('')
+        : '<div><span class="muted">Noch nichts</span><span></span></div>'}</div>
+      ${!q && rows.length > c.show ? `<button class="cat-more" data-cat="${c.key}">${open ? 'Weniger anzeigen' : `Alle ${rows.length} anzeigen`}</button>` : ''}</div>`;
   }).join('');
   document.getElementById('cats').innerHTML = html || '<div class="muted">Nichts gefunden.</div>';
-  document.querySelectorAll('.cat-more').forEach(b => b.onclick = ev => {
-    ev.stopPropagation(); MODAL.open[b.dataset.cat] = !MODAL.open[b.dataset.cat]; renderCats(p);
-  });
-  document.querySelectorAll('.stat-row').forEach(r => r.onclick = ev => {
-    ev.stopPropagation(); openStat(r.dataset.cat, r.dataset.k, p.uuid);
-  });
+  document.querySelectorAll('.cat-more').forEach(b => b.onclick = ev => { ev.stopPropagation(); MODAL.open[b.dataset.cat] = !MODAL.open[b.dataset.cat]; renderCats(p); });
+  document.querySelectorAll('.stat-row').forEach(r => r.onclick = ev => { ev.stopPropagation(); openStat(r.dataset.cat, r.dataset.k, p.uuid); });
 }
-
-// Rangliste aller Spieler fuer einen einzelnen Wert (z. B. "Herzen verloren")
-function statLabel(cat, k){
-  const c = CATS.find(x => x.key === cat);
-  return cat === 'custom' ? customLabel(k) : (c && c.mob ? (MOB_DE[k] || pretty(k)) : pretty(k));
-}
-function statValue(cat, k, v){ return cat === 'custom' ? customValue(k, v) : nf.format(v); }
 function openStat(cat, k, fromUuid){
-  const c = CATS.find(x => x.key === cat) || CATS[0];
-  const label = statLabel(cat, k);
-  const list = DATA.players.map(p => ({p, v: ((p.stats || {})[cat] || {})[k] || 0}))
-    .filter(x => x.v > 0).sort((a, b) => b.v - a.v);
-  const max = list[0] ? list[0].v : 1;
-  const from = DATA.players.find(x => x.uuid === fromUuid);
-  const sum = list.reduce((a, x) => a + x.v, 0);
-  const rows = list.map((x, i) => `
-    <div class="row ${i<3 ? 'p'+(i+1) : ''} ${x.p.uuid === fromUuid ? 'me' : ''}" data-open="${x.p.uuid}">
-      ${i<3 ? `<span class="rank medal">${['🥇','🥈','🥉'][i]}</span>` : `<span class="rank">${i+1}</span>`}${avatar(x.p,26)}
-      <span class="n">${esc(x.p.name)}</span><span class="val">${statValue(cat, k, x.v)}</span>
-    </div>
-    <div class="bar"><i style="width:${(x.v/max*100).toFixed(1)}%"></i></div>`).join('');
-  const second = cat === 'custom' ? '#ff4081' : '#ffffff';
+  const c = CATS.find(x => x.key === cat) || CATS[0], label = statLabel(cat, k);
+  const list = DATA.players.map(p => ({p, v:((p.stats || {})[cat] || {})[k] || 0})).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  const max = list[0] ? list[0].v : 1, from = DATA.players.find(x => x.uuid === fromUuid);
   document.getElementById('modal').innerHTML = `
-    <div class="m-head stat-head" style="background:linear-gradient(135deg,${c.color},${second === '#ffffff' ? c.color + 'aa' : second})">
-      <span class="stat-icon">${c.icon}</span>
-      <div><div class="muted">${cat === 'custom' ? 'Rangliste' : 'Rangliste · ' + c.title}</div><h3>${esc(label)}</h3>
-        <div class="muted">${list.length} von ${DATA.players.length} Spielern${cat === 'custom' || k.endsWith('_one_cm') ? '' : ' · zusammen ' + nf.format(sum)}</div></div>
-      <button class="close" id="close">Schließen</button></div>
-    <div class="m-body">
-      ${from ? `<button class="back" id="back">← Zurück zu ${esc(from.name)}</button>` : ''}
-      <div class="board stat-board" style="--c:${c.color};--c2:${second === '#ffffff' ? c.color : second}">
-        ${rows || '<div class="empty">Noch niemand</div>'}
-      </div>
-    </div>`;
+    <div class="m-head"><div><div class="muted" style="font-size:12.5px">Rangliste${cat === 'custom' ? '' : ' · ' + c.title}</div><h3>${esc(label)}</h3>
+      <div class="muted">${list.length} von ${DATA.players.length} Spielern</div></div>
+      <button class="btn-ghost close" id="close">Schließen</button></div>
+    <div class="m-body">${from ? `<button class="btn-ghost" id="back" style="margin-bottom:12px">← Zurück zu ${esc(from.name)}</button>` : ''}
+      <div class="card">${list.map((x, i) => `
+        <div class="row ${x.p.uuid === fromUuid ? 'me' : ''}" data-goto="${x.p.uuid}" ${i === 0 ? 'style="border-top:none"' : ''}><span class="rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span>${avatar(x.p, 28)}
+          <span class="n">${esc(x.p.name)}</span><span class="barw"><i style="width:${(x.v / max * 100).toFixed(1)}%"></i></span><span class="v num">${statValue(cat, k, x.v)}</span></div>`).join('') || '<div class="empty" style="padding:16px">Noch niemand</div>'}</div></div>`;
   document.getElementById('close').onclick = closeModal;
   if (from) document.getElementById('back').onclick = ev => { ev.stopPropagation(); openPlayer(from.uuid); };
-  document.querySelectorAll('[data-open]').forEach(r => r.onclick = ev => { ev.stopPropagation(); MODAL.uuid = null; openPlayer(r.dataset.open); });
+  document.querySelectorAll('[data-goto]').forEach(r => r.onclick = ev => { ev.stopPropagation(); MODAL.uuid = null; openPlayer(r.dataset.goto); });
   document.getElementById('modal-bg').scrollTop = 0;
 }
-
 function closeModal(){ document.getElementById('modal-bg').classList.remove('open'); }
 
+// ============================ Ereignisse ============================
 document.addEventListener('click', e => {
-  const exp = e.target.closest('[data-expand]');
-  if (exp){ expanded[exp.dataset.expand] = !expanded[exp.dataset.expand]; renderBoards(); return; }
+  const tab = e.target.closest('[data-tab]');
+  if (tab){ UI.metric = tab.dataset.tab; UI.expanded = false; renderTabs(); renderRanking(); return; }
+  const rg = e.target.closest('[data-range]');
+  if (rg){ UI.range = rg.dataset.range; UI.expanded = false; document.querySelectorAll('#range-seg button').forEach(b => b.classList.toggle('on', b === rg)); renderRanking(); return; }
+  const dy = e.target.closest('[data-days]');
+  if (dy){ UI.days = +dy.dataset.days; document.querySelectorAll('#days-seg button').forEach(b => b.classList.toggle('on', b === dy)); renderActivity(); return; }
+  const rec = e.target.closest('[data-metric]');
+  if (rec){ UI.metric = rec.dataset.metric; UI.range = 'all'; UI.expanded = false;
+    document.querySelectorAll('#range-seg button').forEach(b => b.classList.toggle('on', b.dataset.range === 'all'));
+    renderTabs(); renderRanking(); document.getElementById('rank-sec').scrollIntoView({behavior:'smooth'}); return; }
   const th = e.target.closest('th[data-sort]');
-  if (th){ const k = th.dataset.sort; sortDir = (k === sortKey) ? -sortDir : (k==='name' ? 1 : -1); sortKey = k; renderTable(); return; }
+  if (th){ const k = th.dataset.sort; UI.sortDir = k === UI.sortKey ? -UI.sortDir : (k === 'name' ? 1 : -1); UI.sortKey = k; renderTable(); return; }
   if (e.target.id === 'modal-bg'){ closeModal(); return; }
-  const u = e.target.closest('[data-uuid]');
-  if (u && !e.target.closest('.modal')) openPlayer(u.dataset.uuid);
+  const op = e.target.closest('[data-open]');
+  if (op && !e.target.closest('.modal')){ MODAL.uuid = null; openPlayer(op.dataset.open); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 document.getElementById('search').addEventListener('input', renderTable);
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => DATA && renderActivity(), 150); });
 document.getElementById('refresh').addEventListener('click', async ev => {
   const b = ev.target; b.disabled = true; b.textContent = 'Lädt …';
-  await fetch('/api/sync', {method:'POST'}).catch(()=>{});
-  for (let i = 0; i < 30; i++){
-    await new Promise(r => setTimeout(r, 1000));
-    await load();
-    if (!DATA.syncing) break;
-  }
+  await fetch('/api/sync', {method:'POST'}).catch(() => {});
+  for (let i = 0; i < 30; i++){ await new Promise(r => setTimeout(r, 1000)); await load(); if (!DATA.syncing) break; }
   b.disabled = false; b.textContent = 'Aktualisieren';
 });
-
 document.getElementById('gate-form').addEventListener('submit', ev => {
   ev.preventDefault();
   unlock(document.getElementById('gate-pw').value, document.getElementById('gate-remember').checked, false);
@@ -761,12 +848,9 @@ document.getElementById('gate-form').addEventListener('submit', ev => {
 if (STATIC){
   const saved = store.get();
   if (saved) unlock(saved, true, true); else showGate('');
-  setInterval(load, 5 * 60000);
-  setInterval(liveStatus, 60000);
+  setInterval(load, 5 * 60000); setInterval(liveStatus, 60000);
 } else {
-  load().then(loadStatus);
-  setInterval(load, 60000);
-  setInterval(loadStatus, 30000);
+  load().then(loadStatus); setInterval(load, 60000); setInterval(loadStatus, 30000);
 }
 </script>
 </body>
